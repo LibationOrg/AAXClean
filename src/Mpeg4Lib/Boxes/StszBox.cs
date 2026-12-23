@@ -35,11 +35,10 @@ public class StszBox : FullBox, IStszBox
 		if (sampleCountU > int.MaxValue)
 			throw new NotSupportedException($"Mpeg4Lib does not support MPEG-4 files with more than {int.MaxValue} samples");
 
-		origSampleCount = (int)sampleCountU;
-		if (SampleSize > 0)
+		if (SampleSize > 0 || sampleCountU == 0)
 			return;
 
-		sampleSizes_variable = ReadIntoIntList(file, origSampleCount);
+		sampleSizes_variable = ReadIntoIntList(file, (int)sampleCountU);
 	}
 
 	private PackedIntList<uint> ReadIntoIntList(Stream file, int sampleCount)
