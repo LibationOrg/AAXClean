@@ -76,12 +76,12 @@ public class BitReader
 	}
 }
 
-public class BitWriter
+public class BitWriter(int capacity = 1)
 {
 	private int byteIndex = 0;
 	private int bitIndex = 0;
 	public int Position => byteIndex * 8 + bitIndex;
-	private byte[] bytes = [];
+	private byte[] bytes = new byte[capacity];
 
 	public byte[] ToByteArray() => bytes.ToArray();
 

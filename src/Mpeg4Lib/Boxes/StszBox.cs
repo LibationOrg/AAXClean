@@ -1,9 +1,7 @@
 ﻿using Mpeg4Lib.Util;
-using System;
+using System.Buffers;
 using System.Buffers.Binary;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
+using System.Numerics;
 using System.Runtime.InteropServices;
 
 namespace Mpeg4Lib.Boxes;
@@ -17,14 +15,14 @@ public class StszBox : FullBox, IStszBox
 	public override long RenderSize => base.RenderSize + 8 + SampleCount * sizeof(int);
 	public int SampleSize { get; }
 	private readonly int origSampleCount;
-	public int SampleCount => sampleSizes_32?.Count ?? sampleSizes_16?.Count ?? origSampleCount;
-	public int MaxSize => sampleSizes_32?.Max() ?? sampleSizes_16?.Max() ?? SampleSize;
-	public long TotalSize => sampleSizes_32?.Sum(s => (long)s) ?? sampleSizes_16?.Sum(s => (long)s) ?? SampleSize * origSampleCount;
-	public int GetSizeAtIndex(int index) => sampleSizes_32?[index] ?? sampleSizes_16?[index] ?? SampleSize;
-	public long SumFirstNSizes(int firstN) => sampleSizes_32?.Take(firstN).Sum(s => (long)s) ?? sampleSizes_16?.Take(firstN).Sum(s => (long)s) ?? (long)SampleSize * firstN;
+	public int SampleCount => sampleSizes_variable?.Count ?? origSampleCount;
+	public int MaxSize => sampleSizes_variable?.Max() is uint v ? (int)v : SampleSize;
+	public long TotalSize => sampleSizes_variable?.Sum(s => (long)s) ?? (long)SampleSize * origSampleCount;
+	public int GetSizeAtIndex(int index) => sampleSizes_variable?[index] is uint v ? (int)v : SampleSize;
+	public long SumFirstNSizes(int firstN) => sampleSizes_variable?.Take(firstN).Sum(s => (long)s) ?? (long)SampleSize * firstN;
+	public void AddSize(int size) => sampleSizes_variable?.Add((uint)size);
 
-	private readonly List<int>? sampleSizes_32;
-	private readonly List<ushort>? sampleSizes_16;
+	public readonly PackedIntList<uint>? sampleSizes_variable;
 
 	unsafe public StszBox(Stream file, BoxHeader header, IBox? parent)
 		: base(file, header, parent)
@@ -41,9 +39,8 @@ public class StszBox : FullBox, IStszBox
 		if (SampleSize > 0)
 			return;
 
-		sampleSizes_32 = new(origSampleCount);
-		CollectionsMarshal.SetCount(sampleSizes_32, origSampleCount);
-		Span<int> intListSpan = CollectionsMarshal.AsSpan(sampleSizes_32);
+		using IMemoryOwner<uint> intList = MemoryPool<uint>.Shared.Rent(origSampleCount);
+		Span<uint> intListSpan = intList.Memory.Span[..origSampleCount];
 
 		file.ReadExactly(MemoryMarshal.AsBytes(intListSpan));
 
@@ -51,51 +48,60 @@ public class StszBox : FullBox, IStszBox
 		{
 			BinaryPrimitives.ReverseEndianness(intListSpan, intListSpan);
 		}
+		var maxSize = MaxSizeInList(intListSpan);
+		var numBits = sizeof(uint) * 8 - BitOperations.LeadingZeroCount(maxSize);
 
-		if (intListSpan.AllLessThanOrEqual(ushort.MaxValue))
+		sampleSizes_variable = new(numBits, origSampleCount);
+#if DEBUG
+		var sw = System.Diagnostics.Stopwatch.StartNew();
+#endif
+		sampleSizes_variable.AddRange(intListSpan);
+#if DEBUG
+		sw.Stop();
+		System.Diagnostics.Debug.Assert(sampleSizes_variable.Count == origSampleCount, $"VariableSizeIntList.Add() failed to correctly store all sample sizes. Expected {origSampleCount}, got {sampleSizes_variable.Count}");
+		for (int i = 0; i < intListSpan.Length; i++)
 		{
-			sampleSizes_16 = new(origSampleCount);
-			CollectionsMarshal.SetCount(sampleSizes_16, origSampleCount);
-			Span<ushort> shortListSpan = CollectionsMarshal.AsSpan(sampleSizes_16);
-			for (int i = 0; i < origSampleCount; i++)
-			{
-				shortListSpan[i] = (ushort)intListSpan[i];
-			}
-			CollectionsMarshal.SetCount(sampleSizes_32, 0);
-			sampleSizes_32 = null;
+			System.Diagnostics.Debug.Assert(intListSpan[i] == sampleSizes_variable[i], $"VariableSizeIntList.Add() failed to correctly store sample size at index {i}. Expected {intListSpan[i]}, got {sampleSizes_variable[i]}");
 		}
+
+		System.Diagnostics.Debug.WriteLine($"VariableSizeIntList.Add() took {sw.ElapsedMilliseconds} ms for {origSampleCount} samples");
+#endif
+
 	}
 
-	private StszBox(byte[] versionFlags, BoxHeader header, IBox parent, List<int> sampleSizes)
+	static uint MaxSizeInList(Span<uint> list)
+	{
+		uint max = 0;
+		for (int i = 0; i < list.Length; i++)
+		{
+			if (list[i] > max)
+				max = list[i];
+		}
+		return max;
+	}
+
+	private StszBox(byte[] versionFlags, BoxHeader header, IBox parent, PackedIntList<uint> sampleSizes)
 		: base(versionFlags, header, parent)
 	{
-		sampleSizes_32 = sampleSizes;
+		sampleSizes_variable = sampleSizes;
 	}
 
-	private StszBox(byte[] versionFlags, BoxHeader header, IBox parent, List<ushort> sampleSizes)
-		: base(versionFlags, header, parent)
-	{
-		sampleSizes_16 = sampleSizes;
-	}
-
-	public static StszBox CreateBlank(IBox parent, List<int> sampleSizes)
+	public static StszBox CreateBlank(IBox parent, int numberBitSize, int capacity)
 	{
 		int size = 8 + 12 /* empty Box size*/;
 		BoxHeader header = new BoxHeader((uint)size, "stsz");
 
-		var stszBox = new StszBox([0, 0, 0, 0], header, parent, sampleSizes);
+		var stszBox = new StszBox([0, 0, 0, 0], header, parent, new(numberBitSize, capacity));
 
 		parent.Children.Add(stszBox);
 		return stszBox;
 	}
 
-	public static StszBox CreateBlank(IBox parent, List<ushort> sampleSizes)
+	public static StszBox Create(IBox parent, PackedIntList<uint> sampleSizes)
 	{
 		int size = 8 + 12 /* empty Box size*/;
 		BoxHeader header = new BoxHeader((uint)size, "stsz");
-
 		var stszBox = new StszBox([0, 0, 0, 0], header, parent, sampleSizes);
-
 		parent.Children.Add(stszBox);
 		return stszBox;
 	}
@@ -106,20 +112,11 @@ public class StszBox : FullBox, IStszBox
 		file.WriteInt32BE(SampleSize);
 		file.WriteUInt32BE((uint)SampleCount);
 
-		if (sampleSizes_32 is not null)
+		if (sampleSizes_variable is not null)
 		{
-			Span<int> intSpan = CollectionsMarshal.AsSpan(sampleSizes_32);
-			if (BitConverter.IsLittleEndian)
+			foreach (var size in sampleSizes_variable)
 			{
-				BinaryPrimitives.ReverseEndianness(intSpan, intSpan);
-			}
-			file.Write(MemoryMarshal.AsBytes(intSpan));
-		}
-		else if (sampleSizes_16 is not null)
-		{
-			foreach (var size in sampleSizes_16)
-			{
-				file.WriteInt32BE(size);
+				file.WriteUInt32BE(size);
 			}
 		}
 	}
