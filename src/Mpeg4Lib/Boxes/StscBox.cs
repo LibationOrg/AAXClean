@@ -10,6 +10,7 @@ namespace Mpeg4Lib.Boxes;
 
 public readonly record struct ChunkFrames
 {
+	public uint ChunkIndex { get; internal init; }
 	public uint FirstFrameIndex { get; internal init; }
 	public uint NumberOfFrames { get; internal init; }
 }
@@ -65,10 +66,8 @@ public class StscBox : FullBox
 	/// </summary>
 	/// <param name="numChunks">The number of chunks in the track</param>
 	/// <returns>A zero-base table of frame indices and sizes for each chunk index</returns>
-	public ChunkFrames[] CalculateChunkFrameTable(uint numChunks)
+	public IEnumerable<ChunkFrames> EnumerateChunkFrameTable(uint numChunks)
 	{
-		ChunkFrames[] table = new ChunkFrames[numChunks];
-
 		uint firstFrameIndex = 0;
 		int lastStscIndex = 0;
 
@@ -77,11 +76,14 @@ public class StscBox : FullBox
 			if (lastStscIndex + 1 < Samples.Count && chunk == Samples[lastStscIndex + 1].FirstChunk)
 				lastStscIndex++;
 
-			table[chunk - 1] = new() { FirstFrameIndex = firstFrameIndex, NumberOfFrames = Samples[lastStscIndex].SamplesPerChunk };
+			yield return new()
+			{
+				ChunkIndex = chunk - 1,
+				FirstFrameIndex = firstFrameIndex,
+				NumberOfFrames = Samples[lastStscIndex].SamplesPerChunk
+			};
 			firstFrameIndex += Samples[lastStscIndex].SamplesPerChunk;
 		}
-
-		return table;
 	}
 
 	protected override void Render(Stream file)

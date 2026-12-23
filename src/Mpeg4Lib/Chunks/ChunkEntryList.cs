@@ -1,8 +1,5 @@
 ﻿using Mpeg4Lib.Boxes;
-using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace Mpeg4Lib.Chunks;
 
@@ -14,7 +11,7 @@ public class ChunkEntryList : IReadOnlyCollection<ChunkEntry>
 	private readonly ChunkOffsetList ChunkOffsets;
 	private readonly IStszBox Stsz;
 	private readonly SttsBox Stts;
-	private readonly ChunkFrames[] ChunkFrameTable;
+	private readonly StscBox Stsc;
 	private readonly uint TrackId;
 	private readonly HashSet<uint>? SyncSampleNumbers;
 	public int Count { get; }
@@ -28,7 +25,7 @@ public class ChunkEntryList : IReadOnlyCollection<ChunkEntry>
 		ChunkOffsets = coBox.ChunkOffsets;
 		Count = (int)coBox.EntryCount;
 		Stts = track.Mdia.Minf.Stbl.Stts;
-		ChunkFrameTable = track.Mdia.Minf.Stbl.Stsc.CalculateChunkFrameTable(coBox.EntryCount);
+		Stsc = track.Mdia.Minf.Stbl.Stsc;
 		//A present stss identifies the track's sync samples; absent means every sample is sync
 		//(ISO/IEC 14496-12), which callers see as SyncFlags = null (no explicit information).
 		SyncSampleNumbers = track.Mdia.Minf.Stbl.Stss?.SampleNumbers.ToHashSet();
@@ -42,10 +39,9 @@ public class ChunkEntryList : IReadOnlyCollection<ChunkEntry>
 	private IEnumerable<ChunkEntry> EnumerateChunks()
 	{
 		long startSample = 0;
-		for (int chunkIndex = 0; chunkIndex < Count; chunkIndex++)
+		foreach (var chunkFrames in Stsc.EnumerateChunkFrameTable((uint)Count))
 		{
-			long chunkOffset = ChunkOffsets.GetOffsetAtIndex(chunkIndex);
-			var chunkFrames = ChunkFrameTable[chunkIndex];
+			long chunkOffset = ChunkOffsets.GetOffsetAtIndex((int)chunkFrames.ChunkIndex);
 
 			(int[] frameSizes, int totalChunkSize) = Stsz.GetFrameSizes(chunkFrames.FirstFrameIndex, chunkFrames.NumberOfFrames);
 
@@ -63,7 +59,7 @@ public class ChunkEntryList : IReadOnlyCollection<ChunkEntry>
 			{
 				TrackId = TrackId,
 				FrameSizes = frameSizes,
-				ChunkIndex = (uint)chunkIndex,
+				ChunkIndex = (uint)chunkFrames.ChunkIndex,
 				ChunkSize = totalChunkSize,
 				ChunkOffset = chunkOffset,
 				FirstSample = startSample,

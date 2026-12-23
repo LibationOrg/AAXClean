@@ -22,9 +22,9 @@ public class StszBox : FullBox, IStszBox
 	public long SumFirstNSizes(int firstN) => sampleSizes_variable?.Take(firstN).Sum(s => (long)s) ?? (long)SampleSize * firstN;
 	public void AddSize(int size) => sampleSizes_variable?.Add((uint)size);
 
-	public readonly PackedIntList<uint>? sampleSizes_variable;
+	private readonly PackedIntList<uint>? sampleSizes_variable;
 
-	unsafe public StszBox(Stream file, BoxHeader header, IBox? parent)
+	public StszBox(Stream file, BoxHeader header, IBox? parent)
 		: base(file, header, parent)
 	{
 		SampleSize = file.ReadInt32BE();
@@ -39,34 +39,56 @@ public class StszBox : FullBox, IStszBox
 		if (SampleSize > 0)
 			return;
 
-		using IMemoryOwner<uint> intList = MemoryPool<uint>.Shared.Rent(origSampleCount);
-		Span<uint> intListSpan = intList.Memory.Span[..origSampleCount];
+		sampleSizes_variable = ReadIntoIntList(file, origSampleCount);
+	}
 
-		file.ReadExactly(MemoryMarshal.AsBytes(intListSpan));
-
-		if (BitConverter.IsLittleEndian)
-		{
-			BinaryPrimitives.ReverseEndianness(intListSpan, intListSpan);
-		}
-		var maxSize = MaxSizeInList(intListSpan);
-		var numBits = sizeof(uint) * 8 - BitOperations.LeadingZeroCount(maxSize);
-
-		sampleSizes_variable = new(numBits, origSampleCount);
+	private PackedIntList<uint> ReadIntoIntList(Stream file, int sampleCount)
+	{
+		const int batchedReadSize = 1024 * 1024 / sizeof(uint); // 1 MB
 #if DEBUG
 		var sw = System.Diagnostics.Stopwatch.StartNew();
+		int samplesAdded = 0;
 #endif
-		sampleSizes_variable.AddRange(intListSpan);
+		uint[] hMem = new uint[batchedReadSize];
+
+		PackedIntList<uint>? sampleSizes_variable = null;
+		while (sampleCount > 0)
+		{
+			int readCount = Math.Min(sampleCount, batchedReadSize);
+			Span<uint> intListSpan = hMem.AsSpan(0, readCount);
+
+			file.ReadExactly(MemoryMarshal.AsBytes(intListSpan));
+			if (BitConverter.IsLittleEndian)
+			{
+				BinaryPrimitives.ReverseEndianness(intListSpan, intListSpan);
+			}
+			if (sampleSizes_variable is null)
+			{
+				//Create the PackedIntList after first block has been read so we can get a reasonably good
+				//idea of how many bits each sample size will take. If the first block is all small samples,
+				//we may have to resize later, but that's better than allocating a large list for small samples.
+				var maxSize = MaxSizeInList(intListSpan);
+				var numBits = sizeof(uint) * 8 - BitOperations.LeadingZeroCount(maxSize);
+				sampleSizes_variable = new(numBits, origSampleCount);
+			}
+			sampleSizes_variable.AddRange(intListSpan);
+			sampleCount -= readCount;
+#if DEBUG
+			sw.Stop();
+			System.Diagnostics.Debug.Assert(sampleSizes_variable.Count == samplesAdded + readCount, $"PackedIntList.Add() failed to correctly store all sample sizes. Expected {samplesAdded + readCount}, got {sampleSizes_variable.Count}");
+			for (int i = 0; i < readCount; i++)
+			{
+				System.Diagnostics.Debug.Assert(intListSpan[i] == sampleSizes_variable[samplesAdded + i], $"PackedIntList.Add() failed to correctly store sample size at index {i}. Expected {intListSpan[i]}, got {sampleSizes_variable[samplesAdded + i]}");
+			}
+			samplesAdded += readCount;
+			sw.Start();
+#endif
+		}
 #if DEBUG
 		sw.Stop();
-		System.Diagnostics.Debug.Assert(sampleSizes_variable.Count == origSampleCount, $"VariableSizeIntList.Add() failed to correctly store all sample sizes. Expected {origSampleCount}, got {sampleSizes_variable.Count}");
-		for (int i = 0; i < intListSpan.Length; i++)
-		{
-			System.Diagnostics.Debug.Assert(intListSpan[i] == sampleSizes_variable[i], $"VariableSizeIntList.Add() failed to correctly store sample size at index {i}. Expected {intListSpan[i]}, got {sampleSizes_variable[i]}");
-		}
-
-		System.Diagnostics.Debug.WriteLine($"VariableSizeIntList.Add() took {sw.ElapsedMilliseconds} ms for {origSampleCount} samples");
+		System.Diagnostics.Debug.WriteLine($"PackedIntList.Add() took {sw.ElapsedMilliseconds} ms for {origSampleCount} samples");
 #endif
-
+		return sampleSizes_variable ?? throw new InvalidOperationException("Failed to read sample sizes into PackedIntList");
 	}
 
 	static uint MaxSizeInList(Span<uint> list)
