@@ -6,7 +6,7 @@ internal class BitrateTabulator(TimeSpan maxRuntime)
 {
 	public required int SampleRate 
 	{
-		get => field;
+		get;
 		set
 		{
 			field = value;
@@ -41,10 +41,11 @@ internal class BitrateTabulator(TimeSpan maxRuntime)
 			SizeInQueue += newFrame.SizeInBytes - dropped.SizeInBytes;
 			SamplesInQueue += newFrame.NumSamples;
 			SamplesInQueue -= dropped.NumSamples;
+
+			var newRate = (double)SizeInQueue / SamplesInQueue;
+			if (newRate > maxRate)
+				maxRate = newRate;
 		}
-		var newRate = (double)SizeInQueue / SamplesInQueue;
-		if (newRate > maxRate)
-			maxRate = newRate;
 	}
 	private record struct FrameInfo(int SizeInBytes, uint NumSamples);
 }

@@ -40,7 +40,7 @@ namespace AAXClean.FrameFilters.Audio
 				newChunk = true;
 			}
 
-			Mp4aWriter.AddFrame(input.FrameData.Span, newChunk, input.SamplesInFrame, input.IsSyncSample);
+			Mp4aWriter.WriteAudioFrame(input, newChunk);
 			lastChunkIndex = chunkIndex;
 			return Task.CompletedTask;
 		}

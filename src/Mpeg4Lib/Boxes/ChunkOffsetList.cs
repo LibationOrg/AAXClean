@@ -12,7 +12,7 @@ namespace Mpeg4Lib.Boxes;
 /// <summary>
 /// A compact list of chunk offsets that can store both 32-bit and 64-bit offsets.
 /// </summary>
-public class ChunkOffsetList : ICollection<long>
+public class ChunkOffsetList : IList<long>
 {
 	public int Count => chunkOffsets32.Count + (chunkOffsets64?.Count ?? 0);
 
@@ -61,57 +61,60 @@ public class ChunkOffsetList : ICollection<long>
 		chunkOffsets32.Sort();
 	}
 
-	public long GetOffsetAtIndex(int index)
+	public long this[int index]
 	{
-		if (index < chunkOffsets32.Count)
-			return chunkOffsets32[index];
-		else if (chunkOffsets64 is not null)
+		get
 		{
-			index -= chunkOffsets32.Count;
-			if (index < chunkOffsets64.Count)
-				return chunkOffsets64[index];
-		}
-
-		throw new IndexOutOfRangeException($"Index {index} is out of range for chunk offsets.");
-	}
-
-	public void SetOffsetAtIndex(int index, long value)
-	{
-		if (index < chunkOffsets32.Count)
-		{
-			if (value > uint.MaxValue)
+			if (index < chunkOffsets32.Count)
+				return chunkOffsets32[index];
+			else if (chunkOffsets64 is not null)
 			{
-				//Element at i is greater than 32-bit.
-				//Move it and all following 32-bit offsets
-				//into the 64-bit offset list.
-				int toMove = chunkOffsets32.Count - index;
-				long[] longs = new long[toMove];
-				longs[0] = value;
-				for (int i = 1; i < toMove; i++)
+				index -= chunkOffsets32.Count;
+				if (index < chunkOffsets64.Count)
+					return chunkOffsets64[index];
+			}
+
+			throw new IndexOutOfRangeException($"Index {index} is out of range for chunk offsets.");
+		}
+		set
+		{
+
+			if (index < chunkOffsets32.Count)
+			{
+				if (value > uint.MaxValue)
 				{
-					longs[i] = chunkOffsets32[index + i];
-				}
+					//Element at i is greater than 32-bit.
+					//Move it and all following 32-bit offsets
+					//into the 64-bit offset list.
+					int toMove = chunkOffsets32.Count - index;
+					long[] longs = new long[toMove];
+					longs[0] = value;
+					for (int i = 1; i < toMove; i++)
+					{
+						longs[i] = chunkOffsets32[index + i];
+					}
 
-				CollectionsMarshal.SetCount(chunkOffsets32, index);
-				chunkOffsets64 ??= new List<long>(longs.Length);
-				chunkOffsets64.InsertRange(0, longs);
-			}
-			else
-			{
-				chunkOffsets32[index] = (uint)value;
-			}
-			return;
-		}
-		else if (chunkOffsets64 is not null)
-		{
-			index -= chunkOffsets32.Count;
-			if (index < chunkOffsets64.Count)
-			{
-				chunkOffsets64[index] = value;
+					CollectionsMarshal.SetCount(chunkOffsets32, index);
+					chunkOffsets64 ??= new List<long>(longs.Length);
+					chunkOffsets64.InsertRange(0, longs);
+				}
+				else
+				{
+					chunkOffsets32[index] = (uint)value;
+				}
 				return;
 			}
+			else if (chunkOffsets64 is not null)
+			{
+				index -= chunkOffsets32.Count;
+				if (index < chunkOffsets64.Count)
+				{
+					chunkOffsets64[index] = value;
+					return;
+				}
+			}
+			throw new IndexOutOfRangeException($"Index {index} is out of range for chunk offsets.");
 		}
-		throw new IndexOutOfRangeException($"Index {index} is out of range for chunk offsets.");
 	}
 
 	/// <summary>
@@ -267,6 +270,9 @@ public class ChunkOffsetList : ICollection<long>
 		}
 		return -1;
 	}
+
+	public void Insert(int index, long item)
+		=> throw new NotSupportedException("Insert is not supported. Use Add() to append offsets.");
 
 	public void RemoveAt(int index)
 	{

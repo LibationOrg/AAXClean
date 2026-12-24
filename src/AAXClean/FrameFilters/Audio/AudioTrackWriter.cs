@@ -36,19 +36,6 @@ internal class AudioTrackWriter : IDisposable
 	private uint CurrentFrameDuration;
 	private uint FrameDurationCount;
 
-	public void AddnewChunk(long chunkOffset)
-	{
-		AudioChunks.Add(chunkOffset);
-
-		if (SamplesPerChunk > 0 && SamplesPerChunk != LastSamplesPerChunk)
-		{
-			Stsc.Samples.Add(new StscBox.StscChunkEntry(CurrentChunk, SamplesPerChunk, 1));
-			LastSamplesPerChunk = SamplesPerChunk;
-		}
-		SamplesPerChunk = 0;
-		CurrentChunk++;
-	}
-
 	public uint Timescale
 	{
 		get => AudioTrack.Mdia.Mdhd.Timescale;
@@ -61,28 +48,32 @@ internal class AudioTrackWriter : IDisposable
 		}
 	}
 
-	public void AddFrame(int frameSize, uint frameDelta, bool sourceIsSync)
+	public void WriteEntry(FrameEntry frameEntry, Stream output, bool newChunk)
 	{
+		if (newChunk)
+			AddNewChunk(output.Position);
+
 		//Sample numbers are 1-based.
-		if (sourceIsSync)
+		if (frameEntry.IsSyncSample is true)
 			SyncSamples.Add((uint)AudioSampleSizes.Count + 1);
 
-		AudioSampleSizes.Add((uint)frameSize);
+		AudioSampleSizes.Add((uint)frameEntry.FrameData.Length);
 
 		if (CurrentFrameDuration == 0)
 		{
-			CurrentFrameDuration = frameDelta;
+			CurrentFrameDuration = frameEntry.SamplesInFrame;
 		}
-		else if (CurrentFrameDuration != frameDelta)
+		else if (CurrentFrameDuration != frameEntry.SamplesInFrame)
 		{
 			Stts.Samples.Add(new SttsBox.SampleEntry(FrameDurationCount, CurrentFrameDuration));
 			FrameDurationCount = 0;
-			CurrentFrameDuration = frameDelta;
+			CurrentFrameDuration = frameEntry.SamplesInFrame;
 		}
 
 		FrameDurationCount++;
 		SamplesPerChunk++;
-		BitrateTabulator.AddFrame(frameSize, frameDelta);
+		BitrateTabulator.AddFrame(frameEntry.FrameData.Length, frameEntry.SamplesInFrame);
+		output.Write(frameEntry.FrameData.Span);
 	}
 
 	public void CompleteAdding()
@@ -105,6 +96,19 @@ internal class AudioTrackWriter : IDisposable
 		StszBox.Create(Stbl, AudioSampleSizes);
 		IChunkOffsets.Create(Stbl, AudioChunks);
 		AddBitrateToFile();
+	}
+
+	private void AddNewChunk(long chunkOffset)
+	{
+		AudioChunks.Add(chunkOffset);
+
+		if (SamplesPerChunk > 0 && SamplesPerChunk != LastSamplesPerChunk)
+		{
+			Stsc.Samples.Add(new StscBox.StscChunkEntry(CurrentChunk, SamplesPerChunk, 1));
+			LastSamplesPerChunk = SamplesPerChunk;
+		}
+		SamplesPerChunk = 0;
+		CurrentChunk++;
 	}
 
 	private void AddBitrateToFile()

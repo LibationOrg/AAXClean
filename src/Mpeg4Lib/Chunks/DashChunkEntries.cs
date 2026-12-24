@@ -185,7 +185,7 @@ public class DashChunkEntries : IEnumerable<ChunkEntry>
 		firstSample = 0;
 
 		if (sidx.Segments.Any(s => s.ReferenceType || !s.StartsWithSAP || s.SapType != 1 || s.SapDeltaTime != 0))
-			throw new InvalidOperationException($"AAXClean doesn't know how to inrepret segment index boxes other than " +
+			throw new InvalidOperationException($"{nameof(Mpeg4Lib)} doesn't know how to inrepret segment index boxes other than " +
 				$"{nameof(SidxBox.Segment.SapType)} = 1, " +
 				$"{nameof(SidxBox.Segment.SapDeltaTime)} = 0, " +
 				$"{nameof(SidxBox.Segment.StartsWithSAP)} = 1, " +

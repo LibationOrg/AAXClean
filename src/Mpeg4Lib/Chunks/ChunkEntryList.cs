@@ -41,7 +41,7 @@ public class ChunkEntryList : IReadOnlyCollection<ChunkEntry>
 		long startSample = 0;
 		foreach (var chunkFrames in Stsc.EnumerateChunkFrameTable((uint)Count))
 		{
-			long chunkOffset = ChunkOffsets.GetOffsetAtIndex((int)chunkFrames.ChunkIndex);
+			long chunkOffset = ChunkOffsets[(int)chunkFrames.ChunkIndex];
 
 			(int[] frameSizes, int totalChunkSize) = Stsz.GetFrameSizes(chunkFrames.FirstFrameIndex, chunkFrames.NumberOfFrames);
 

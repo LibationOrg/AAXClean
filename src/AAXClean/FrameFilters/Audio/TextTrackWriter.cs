@@ -22,12 +22,13 @@ internal class TextTrackWriter : IDisposable
 		TextTrack.Mdia.Mdhd.Timescale = timescale;
 	}
 
-	public void AddChapter(ChapterEntry entry, long chunkOffset)
+	public void WriteEntry(ChapterEntry entry, Stream output)
 	{
+		TextChunks.Add(output.Position);
 		ChapterTitles.Add(entry.Title);
 		Stts.Samples.Add(new SttsBox.SampleEntry(sampleCount: 1, entry.SamplesInFrame));
 		TextSampleSizes.Add((uint)entry.FrameData.Length);
-		TextChunks.Add(chunkOffset);
+		output.Write(entry.FrameData.Span);
 	}
 
 	public void CompleteAdding()

@@ -45,6 +45,25 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 		_buffers[0] = new byte[_singleBufferSize];
 	}
 
+	private PackedIntList(int intSizeInBits, int singleBufferSize, byte[]?[] buffers, int lastAllocatedBufferIndex, int numInts)
+	{
+		_intSizeInBits = intSizeInBits;
+		_singleBufferSize = singleBufferSize;
+		_buffers = buffers;
+		_lastAllocatedBufferIndex = lastAllocatedBufferIndex;
+		_numInts = numInts;
+	}
+
+	public PackedIntList<TOther> Cast<TOther>()
+		where TOther : IBinaryInteger<TOther>, IUnsignedNumber<TOther>, IBitwiseOperators<TOther, TOther, TOther>
+	{
+		var otherSize = int.CreateTruncating(TOther.PopCount(TOther.AllBitsSet));
+		if (otherSize < _intSizeInBits)
+			throw new InvalidOperationException($"Cannot cast PackedIntList<{typeof(TInt).Name}> to PackedIntList<{typeof(TOther).Name}> because the source type is larger than the target type.");
+	
+		return new PackedIntList<TOther>(_intSizeInBits, _singleBufferSize, _buffers, _lastAllocatedBufferIndex, _numInts);
+	}
+
 	private void Grow(int bufferSize)
 	{
 		int lastBufferIndexNeeded = (bufferSize - 1) / _singleBufferSize;

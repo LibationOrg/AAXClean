@@ -1,14 +1,9 @@
 ﻿namespace Mpeg4Lib.Boxes;
 
-public interface IStszBox : IBox
+public interface IStszBox : IBox, IReadOnlyList<int>
 {
-	int SampleCount { get; }
-	/// <summary>The largest sample size in the box</summary>
-	int MaxSize { get; }
 	/// <summary>Sum of all sample sizes in the box</summary>
 	long TotalSize { get; }
-	int GetSizeAtIndex(int index);
-	long SumFirstNSizes(int firstN);
 
 	/// <summary>
 	/// Retrieves the frame sizes for <paramref name="numFrames"/> frames starting at <paramref name="firstFrameIndex"/>
@@ -23,7 +18,7 @@ public interface IStszBox : IBox
 
 		for (uint i = 0; i < numFrames; i++)
 		{
-			frameSizes[i] = GetSizeAtIndex((int)(i + firstFrameIndex));
+			frameSizes[i] = this[(int)(i + firstFrameIndex)];
 			framesSizeTotal += frameSizes[i];
 		}
 

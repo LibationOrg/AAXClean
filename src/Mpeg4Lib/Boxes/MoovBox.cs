@@ -34,10 +34,10 @@ namespace Mpeg4Lib.Boxes
 				bool requires64Bit = false;
 				for (int i = 0; i < offsets.Count; i++)
 				{
-					long offset = offsets.GetOffsetAtIndex(i);
+					long offset = offsets[i];
 					long newOffset = offset + shiftVector;
 					requires64Bit |= newOffset > uint.MaxValue;
-					offsets.SetOffsetAtIndex(i, newOffset);
+					offsets[i] = newOffset;
 				}
 
 				if (requires64Bit && coBox is StcoBox)

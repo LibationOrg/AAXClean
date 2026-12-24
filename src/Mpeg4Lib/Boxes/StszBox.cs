@@ -1,7 +1,7 @@
 ﻿using Mpeg4Lib.Util;
-using System.Buffers;
 using System.Buffers.Binary;
 using System.Numerics;
+using System.Collections;
 using System.Runtime.InteropServices;
 
 namespace Mpeg4Lib.Boxes;
@@ -12,17 +12,15 @@ namespace Mpeg4Lib.Boxes;
  */
 public class StszBox : FullBox, IStszBox
 {
-	public override long RenderSize => base.RenderSize + 8 + SampleCount * sizeof(int);
+	public override long RenderSize => base.RenderSize + 8 + Count * sizeof(int);
 	public int SampleSize { get; }
 	private readonly int origSampleCount;
-	public int SampleCount => sampleSizes_variable?.Count ?? origSampleCount;
-	public int MaxSize => sampleSizes_variable?.Max() is uint v ? (int)v : SampleSize;
+	public int Count => sampleSizes_variable?.Count ?? origSampleCount;
 	public long TotalSize => sampleSizes_variable?.Sum(s => (long)s) ?? (long)SampleSize * origSampleCount;
-	public int GetSizeAtIndex(int index) => sampleSizes_variable?[index] is uint v ? (int)v : SampleSize;
-	public long SumFirstNSizes(int firstN) => sampleSizes_variable?.Take(firstN).Sum(s => (long)s) ?? (long)SampleSize * firstN;
-	public void AddSize(int size) => sampleSizes_variable?.Add((uint)size);
-
-	private readonly PackedIntList<uint>? sampleSizes_variable;
+	public int this[int index] => sampleSizes_variable?[index] is uint v ? (int)v : SampleSize;
+	public IEnumerator<int> GetEnumerator() => sampleSizes_variable?.Select(s => (int)s).GetEnumerator() ?? Enumerable.Repeat(SampleSize, origSampleCount).GetEnumerator();
+	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+	private readonly IList<uint>? sampleSizes_variable;
 
 	public StszBox(Stream file, BoxHeader header, IBox? parent)
 		: base(file, header, parent)
@@ -34,14 +32,15 @@ public class StszBox : FullBox, IStszBox
 		//1024 sample per frame and 44100 Hz, this still allows for > 577 days of audio.
 		if (sampleCountU > int.MaxValue)
 			throw new NotSupportedException($"Mpeg4Lib does not support MPEG-4 files with more than {int.MaxValue} samples");
-
-		if (SampleSize > 0 || sampleCountU == 0)
+		
+		origSampleCount = (int)sampleCountU;
+		if (SampleSize > 0 || origSampleCount == 0)
 			return;
 
-		sampleSizes_variable = ReadIntoIntList(file, (int)sampleCountU);
+		sampleSizes_variable = ReadIntoIntList(file, origSampleCount);
 	}
 
-	private PackedIntList<uint> ReadIntoIntList(Stream file, int sampleCount)
+	private static PackedIntList<uint> ReadIntoIntList(Stream file, int sampleCount)
 	{
 		const int batchedReadSize = 1024 * 1024 / sizeof(uint); // 1 MB
 #if DEBUG
@@ -64,11 +63,11 @@ public class StszBox : FullBox, IStszBox
 			if (sampleSizes_variable is null)
 			{
 				//Create the PackedIntList after first block has been read so we can get a reasonably good
-				//idea of how many bits each sample size will take. If the first block is all small samples,
-				//we may have to resize later, but that's better than allocating a large list for small samples.
-				var maxSize = MaxSizeInList(intListSpan);
-				var numBits = sizeof(uint) * 8 - BitOperations.LeadingZeroCount(maxSize);
-				sampleSizes_variable = new(numBits, origSampleCount);
+				//estimate of the largest integer size required. If the first block is all small samples, we
+				//may have to resize later, but that's better than allocating a large list for small samples.
+				uint maxSize = MaxSizeInList(intListSpan);
+				int numBits = sizeof(uint) * 8 - BitOperations.LeadingZeroCount(maxSize);
+				sampleSizes_variable = new(numBits, sampleCount);
 			}
 			sampleSizes_variable.AddRange(intListSpan);
 			sampleCount -= readCount;
@@ -85,7 +84,7 @@ public class StszBox : FullBox, IStszBox
 		}
 #if DEBUG
 		sw.Stop();
-		System.Diagnostics.Debug.WriteLine($"PackedIntList.Add() took {sw.ElapsedMilliseconds} ms for {origSampleCount} samples");
+		System.Diagnostics.Debug.WriteLine($"PackedIntList.Add() took {sw.ElapsedMilliseconds} ms for {sampleCount} samples");
 #endif
 		return sampleSizes_variable ?? throw new InvalidOperationException("Failed to read sample sizes into PackedIntList");
 	}
@@ -101,24 +100,13 @@ public class StszBox : FullBox, IStszBox
 		return max;
 	}
 
-	private StszBox(byte[] versionFlags, BoxHeader header, IBox parent, PackedIntList<uint> sampleSizes)
+	private StszBox(byte[] versionFlags, BoxHeader header, IBox parent, IList<uint> sampleSizes)
 		: base(versionFlags, header, parent)
 	{
 		sampleSizes_variable = sampleSizes;
 	}
 
-	public static StszBox CreateBlank(IBox parent, int numberBitSize, int capacity)
-	{
-		int size = 8 + 12 /* empty Box size*/;
-		BoxHeader header = new BoxHeader((uint)size, "stsz");
-
-		var stszBox = new StszBox([0, 0, 0, 0], header, parent, new(numberBitSize, capacity));
-
-		parent.Children.Add(stszBox);
-		return stszBox;
-	}
-
-	public static StszBox Create(IBox parent, PackedIntList<uint> sampleSizes)
+	public static StszBox Create(IBox parent, IList<uint> sampleSizes)
 	{
 		int size = 8 + 12 /* empty Box size*/;
 		BoxHeader header = new BoxHeader((uint)size, "stsz");
@@ -131,7 +119,7 @@ public class StszBox : FullBox, IStszBox
 	{
 		base.Render(file);
 		file.WriteInt32BE(SampleSize);
-		file.WriteUInt32BE((uint)SampleCount);
+		file.WriteUInt32BE((uint)Count);
 
 		if (sampleSizes_variable is not null)
 		{
