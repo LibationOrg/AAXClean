@@ -1,5 +1,5 @@
-﻿using Mpeg4Lib;
-using Mpeg4Lib.Boxes;
+﻿using Mpeg4Lib.Boxes;
+using Mpeg4Lib.Collections;
 using System.Diagnostics;
 
 namespace AAXClean.FrameFilters.Audio;
@@ -14,7 +14,7 @@ internal class AudioTrackWriter : IDisposable
 	private PackedIntList<uint> AudioSampleSizes { get; } = new(10, 100_000);
 	private BitrateTabulator BitrateTabulator { get; }
 	private ChunkOffsetList AudioChunks { get; } = new();
-	private List<uint> SyncSamples { get; } = new();
+	private DeltaIntCollection? SyncSamples { get; set; }
 	private SttsBox Stts { get; }
 	private StscBox Stsc { get; }
 	private StblBox Stbl { get; }
@@ -53,9 +53,12 @@ internal class AudioTrackWriter : IDisposable
 		if (newChunk)
 			AddNewChunk(output.Position);
 
-		//Sample numbers are 1-based.
 		if (frameEntry.IsSyncSample is true)
+		{
+			SyncSamples ??= new DeltaIntCollection(new PackedIntList<uint>(1, 100_000));
+			//Sample numbers are 1-based.
 			SyncSamples.Add((uint)AudioSampleSizes.Count + 1);
+		}
 
 		AudioSampleSizes.Add((uint)frameEntry.FrameData.Length);
 
@@ -90,8 +93,8 @@ internal class AudioTrackWriter : IDisposable
 		//When every sample is sync (e.g. AAC-LC from a fragmented source whose sample flags
 		//mark all frames independent), the box is omitted: an absent stss already means
 		//"all samples are sync" per ISO/IEC 14496-12, and a full enumeration is pure bloat.
-		if (SyncSamples.Count > 0 && SyncSamples.Count < AudioSampleSizes.Count)
-			StssBox.CreateBlank(Stbl).SampleNumbers.AddRange(SyncSamples);
+		if (SyncSamples is not null && SyncSamples.Count > 0 && SyncSamples.Count < AudioSampleSizes.Count)
+			StssBox.Create(Stbl, SyncSamples);
 
 		StszBox.Create(Stbl, AudioSampleSizes);
 		IChunkOffsets.Create(Stbl, AudioChunks);
@@ -133,7 +136,7 @@ internal class AudioTrackWriter : IDisposable
 		Stsc.Samples.Clear();
 		AudioChunks.Clear();
 		AudioSampleSizes.Clear();
-		SyncSamples.Clear();
+		SyncSamples?.Clear();
 		AudioTrack.Dispose();
 	}
 }

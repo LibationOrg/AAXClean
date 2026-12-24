@@ -1,6 +1,8 @@
+using Mpeg4Lib.Collections;
 using Mpeg4Lib.Util;
 using System;
 using System.Buffers.Binary;
+using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -16,38 +18,29 @@ namespace Mpeg4Lib.Boxes;
 public class StssBox : FullBox
 {
 	public override long RenderSize => base.RenderSize + 4 + SampleNumbers.Count * 4;
+	public ICollection<uint> SampleNumbers { get; }
 
-	//1-based sample numbers of the sync samples, in increasing order.
-	public List<uint> SampleNumbers { get; } = new List<uint>();
-
-	public static StssBox CreateBlank(IBox parent)
+	public static StssBox Create(IBox parent, ICollection<uint>? sampleNumbers = null)
 	{
 		int size = 4 + 12 /* empty Box size*/;
 		BoxHeader header = new BoxHeader((uint)size, "stss");
-
-		StssBox stssBox = new StssBox([0, 0, 0, 0], header, parent);
-
+		StssBox stssBox = new StssBox([0, 0, 0, 0], header, parent, sampleNumbers);
 		parent.Children.Add(stssBox);
 		return stssBox;
 	}
 
-	private StssBox(byte[] versionFlags, BoxHeader header, IBox? parent)
-		: base(versionFlags, header, parent) { }
+	private StssBox(byte[] versionFlags, BoxHeader header, IBox? parent, ICollection<uint>? sampleNumbers)
+		: base(versionFlags, header, parent)
+	{
+		SampleNumbers = sampleNumbers ?? new PackedIntList<uint>(1, 100_000);
+	}
 
 	public StssBox(Stream file, BoxHeader header, IBox? parent)
 		: base(file, header, parent)
 	{
 		uint entryCount = file.ReadUInt32BE();
 		Debug.Assert(entryCount <= int.MaxValue);
-		SampleNumbers = new List<uint>((int)entryCount);
-		CollectionsMarshal.SetCount(SampleNumbers, (int)entryCount);
-		Span<uint> sampleNumbers = CollectionsMarshal.AsSpan(SampleNumbers);
-
-		file.ReadExactly(MemoryMarshal.AsBytes(sampleNumbers));
-		if (BitConverter.IsLittleEndian)
-		{
-			BinaryPrimitives.ReverseEndianness(sampleNumbers, sampleNumbers);
-		}
+		SampleNumbers = file.ReadIntoDeltaIntCollection((int)entryCount);
 	}
 
 	protected override void Render(Stream file)

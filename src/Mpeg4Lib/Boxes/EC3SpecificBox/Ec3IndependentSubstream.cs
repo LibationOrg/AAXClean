@@ -1,4 +1,4 @@
-﻿using Mpeg4Lib.Util;
+﻿using Mpeg4Lib.Collections;
 using System.IO;
 
 namespace Mpeg4Lib.Boxes.EC3SpecificBox;

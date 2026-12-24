@@ -10,7 +10,7 @@ namespace Mpeg4Lib.Boxes;
 /// <summary>
 /// Sample Group Description Box ISO/IEC 14496-12 § 8.9.3
 /// </summary>
-internal class SgpdBox : FullBox
+public class SgpdBox : FullBox
 {
 	public override long RenderSize => base.RenderSize + GetContentsSize();
 	public string GroupingType { get; }

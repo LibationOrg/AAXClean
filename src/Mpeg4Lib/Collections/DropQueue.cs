@@ -1,6 +1,6 @@
 ﻿using System.Collections;
 
-namespace Mpeg4Lib;
+namespace Mpeg4Lib.Collections;
 
 /// <summary>
 /// A fixed-space queue which can optionally grow or shrink

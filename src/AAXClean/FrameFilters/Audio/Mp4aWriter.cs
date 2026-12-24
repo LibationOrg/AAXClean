@@ -6,6 +6,7 @@ namespace AAXClean.FrameFilters.Audio;
 public class Mp4aWriter : IDisposable
 {
 	const bool UpdateCreationTime = false;
+	const bool RemoveSampleGroupDescriptions = true;
 	public Stream OutputFile { get; }
 	public MoovBox Moov { get; }
 
@@ -252,6 +253,7 @@ public class Mp4aWriter : IDisposable
 		StssBox? a5 = moov.AudioTrack.Mdia.Minf.Stbl.Stss;
 		//Likewise a source edit list describes the source's presentation, not this file's.
 		EdtsBox? a6 = moov.AudioTrack.Edts;
+		SgpdBox? a7 = RemoveSampleGroupDescriptions ? moov.AudioTrack.Mdia.Minf.Stbl.Sgpd : null;
 
 		moov.AudioTrack.Mdia.Minf.Stbl.Children.Remove(a1);
 		moov.AudioTrack.Mdia.Minf.Stbl.Children.Remove(a2);
@@ -262,6 +264,8 @@ public class Mp4aWriter : IDisposable
 			moov.AudioTrack.Mdia.Minf.Stbl.Children.Remove(a5);
 		if (a6 is not null)
 			moov.AudioTrack.Children.Remove(a6);
+		if (a7 is not null)
+			moov.AudioTrack.Mdia.Minf.Stbl.Children.Remove(a7);
 
 		MvexBox? mvex = moov.GetChild<MvexBox>();
 		if (mvex is not null)
@@ -282,6 +286,8 @@ public class Mp4aWriter : IDisposable
 			moov.AudioTrack.Mdia.Minf.Stbl.Children.Add(a5);
 		if (a6 is not null)
 			moov.AudioTrack.Children.Add(a6);
+		if (a7 is not null)
+			moov.AudioTrack.Mdia.Minf.Stbl.Children.Add(a7);
 
 		if (moov.TextTrack is not null)
 		{

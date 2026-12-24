@@ -42,7 +42,7 @@ public class StssBoxTests
 
 		var stss = BoxFactory.CreateBox<StssBox>(new MemoryStream(source), parent: null);
 
-		CollectionAssert.AreEqual(new uint[] { 1, 40, 41, 84428 }, stss.SampleNumbers);
+		Assert.AreSequenceEqual(new uint[] { 1, 40, 41, 84428 }, stss.SampleNumbers);
 		Assert.AreEqual(source.Length, stss.RenderSize);
 
 		using var rendered = new MemoryStream();
@@ -69,8 +69,10 @@ public class StssBoxTests
 	{
 		var moov = BoxFactory.CreateBox<MoovBox>(new MemoryStream(MakeBox("moov")), parent: null);
 
-		var created = StssBox.CreateBlank(moov);
-		created.SampleNumbers.AddRange([1u, 2u, 41u, 42u]);
+		var created = StssBox.Create(moov);
+		var syncSamples = new uint[] { 1, 2, 41, 42 };
+		foreach (var sample in syncSamples)
+			created.SampleNumbers.Add(sample);
 
 		Assert.AreSame(created, moov.GetChild<StssBox>());
 
@@ -79,7 +81,7 @@ public class StssBoxTests
 		rendered.Position = 0;
 
 		var reparsed = BoxFactory.CreateBox<MoovBox>(rendered, parent: null);
-		CollectionAssert.AreEqual(new uint[] { 1, 2, 41, 42 }, reparsed.GetChild<StssBox>()!.SampleNumbers);
+		Assert.AreSequenceEqual(syncSamples, reparsed.GetChild<StssBox>()!.SampleNumbers);
 	}
 
 	//A minimal audio trak: 5 samples of 100 bytes in two chunks (3 + 2), 1024-tick frames.

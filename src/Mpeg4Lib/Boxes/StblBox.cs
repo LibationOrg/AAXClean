@@ -14,6 +14,7 @@ public class StblBox : Box
 	public IChunkOffsets COBox => GetChild<StcoBox>() ?? (IChunkOffsets)GetChildOrThrow<Co64Box>();
 	public IStszBox? Stsz => GetChild<StszBox>() ?? (GetChild<Stz2Box>() as IStszBox);
 	public StscBox Stsc => GetChildOrThrow<StscBox>();
+	public SgpdBox? Sgpd => GetChild<SgpdBox>();
 
 	protected override void Render(Stream file)
 	{

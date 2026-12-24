@@ -1,4 +1,6 @@
-﻿namespace Mpeg4Lib.Boxes;
+﻿using Mpeg4Lib.Collections;
+
+namespace Mpeg4Lib.Boxes;
 
 public interface IChunkOffsets : IBox
 {

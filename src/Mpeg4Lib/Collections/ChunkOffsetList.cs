@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-namespace Mpeg4Lib.Boxes;
+namespace Mpeg4Lib.Collections;
 
 /// <summary>
 /// A compact list of chunk offsets that can store both 32-bit and 64-bit offsets.

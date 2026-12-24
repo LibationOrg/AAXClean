@@ -2,7 +2,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
-namespace Mpeg4Lib;
+namespace Mpeg4Lib.Collections;
 
 public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>, IUnsignedNumber<TInt>, IBitwiseOperators<TInt, TInt, TInt>
 {
@@ -37,6 +37,7 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 
 	private int GetByteCount(int numItems) => (numItems * _intSizeInBits + 7) / 8;
 
+	public PackedIntList() : this(1, 1024) { }
 	public PackedIntList(int intSizeInBits, int capacity)
 	{
 		_intSizeInBits = intSizeInBits;
@@ -93,6 +94,27 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 				GetBufferIndecies(_numInts, out bufferIndex, out bufferOffset, out bitIndex);
 			}
 			SetValue(values[i], ref bufferIndex, ref bufferOffset, ref bitIndex);
+		}
+	}
+
+	public void AddRange(ICollection<TInt> values)
+	{
+		if (values.Count == 0)
+			return;
+		var nddedCapacity = GetByteCount(_numInts + values.Count);
+		Grow(nddedCapacity);
+		GetBufferIndecies(_numInts, out int bufferIndex, out int bufferOffset, out int bitIndex);
+
+		foreach (var value in values)
+		{
+			if (ExpandIntegerSizeIfNeeded(value))
+			{
+				nddedCapacity = GetByteCount(_numInts + values.Count);
+				Grow(nddedCapacity);
+				GetBufferIndecies(_numInts, out bufferIndex, out bufferOffset, out bitIndex);
+			}
+			SetValue(value, ref bufferIndex, ref bufferOffset, ref bitIndex);
+			_numInts++;
 		}
 	}
 

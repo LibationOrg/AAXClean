@@ -1,4 +1,5 @@
 ﻿using Mpeg4Lib.Boxes;
+using Mpeg4Lib.Collections;
 using System.Collections;
 
 namespace Mpeg4Lib.Chunks;
@@ -13,7 +14,7 @@ public class ChunkEntryList : IReadOnlyCollection<ChunkEntry>
 	private readonly SttsBox Stts;
 	private readonly StscBox Stsc;
 	private readonly uint TrackId;
-	private readonly HashSet<uint>? SyncSampleNumbers;
+	OrderedEnumerableSet<uint>? SyncSampleNumbers;
 	public int Count { get; }
 
 	public ChunkEntryList(TrakBox track)
@@ -28,7 +29,8 @@ public class ChunkEntryList : IReadOnlyCollection<ChunkEntry>
 		Stsc = track.Mdia.Minf.Stbl.Stsc;
 		//A present stss identifies the track's sync samples; absent means every sample is sync
 		//(ISO/IEC 14496-12), which callers see as SyncFlags = null (no explicit information).
-		SyncSampleNumbers = track.Mdia.Minf.Stbl.Stss?.SampleNumbers.ToHashSet();
+		if (track.Mdia.Minf.Stbl.Stss is StssBox stss)
+			SyncSampleNumbers = new OrderedEnumerableSet<uint>(stss.SampleNumbers);
 	}
 
 	public IEnumerator<ChunkEntry> GetEnumerator()

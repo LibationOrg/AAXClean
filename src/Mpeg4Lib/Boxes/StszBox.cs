@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Collections;
 using System.Runtime.InteropServices;
+using Mpeg4Lib.Collections;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -37,67 +38,7 @@ public class StszBox : FullBox, IStszBox
 		if (SampleSize > 0 || origSampleCount == 0)
 			return;
 
-		sampleSizes_variable = ReadIntoIntList(file, origSampleCount);
-	}
-
-	private static PackedIntList<uint> ReadIntoIntList(Stream file, int sampleCount)
-	{
-		const int batchedReadSize = 1024 * 1024 / sizeof(uint); // 1 MB
-#if DEBUG
-		var sw = System.Diagnostics.Stopwatch.StartNew();
-		int samplesAdded = 0;
-#endif
-		uint[] hMem = new uint[batchedReadSize];
-
-		PackedIntList<uint>? sampleSizes_variable = null;
-		while (sampleCount > 0)
-		{
-			int readCount = Math.Min(sampleCount, batchedReadSize);
-			Span<uint> intListSpan = hMem.AsSpan(0, readCount);
-
-			file.ReadExactly(MemoryMarshal.AsBytes(intListSpan));
-			if (BitConverter.IsLittleEndian)
-			{
-				BinaryPrimitives.ReverseEndianness(intListSpan, intListSpan);
-			}
-			if (sampleSizes_variable is null)
-			{
-				//Create the PackedIntList after first block has been read so we can get a reasonably good
-				//estimate of the largest integer size required. If the first block is all small samples, we
-				//may have to resize later, but that's better than allocating a large list for small samples.
-				uint maxSize = MaxSizeInList(intListSpan);
-				int numBits = sizeof(uint) * 8 - BitOperations.LeadingZeroCount(maxSize);
-				sampleSizes_variable = new(numBits, sampleCount);
-			}
-			sampleSizes_variable.AddRange(intListSpan);
-			sampleCount -= readCount;
-#if DEBUG
-			sw.Stop();
-			System.Diagnostics.Debug.Assert(sampleSizes_variable.Count == samplesAdded + readCount, $"PackedIntList.Add() failed to correctly store all sample sizes. Expected {samplesAdded + readCount}, got {sampleSizes_variable.Count}");
-			for (int i = 0; i < readCount; i++)
-			{
-				System.Diagnostics.Debug.Assert(intListSpan[i] == sampleSizes_variable[samplesAdded + i], $"PackedIntList.Add() failed to correctly store sample size at index {i}. Expected {intListSpan[i]}, got {sampleSizes_variable[samplesAdded + i]}");
-			}
-			samplesAdded += readCount;
-			sw.Start();
-#endif
-		}
-#if DEBUG
-		sw.Stop();
-		System.Diagnostics.Debug.WriteLine($"PackedIntList.Add() took {sw.ElapsedMilliseconds} ms for {sampleCount} samples");
-#endif
-		return sampleSizes_variable ?? throw new InvalidOperationException("Failed to read sample sizes into PackedIntList");
-	}
-
-	static uint MaxSizeInList(Span<uint> list)
-	{
-		uint max = 0;
-		for (int i = 0; i < list.Length; i++)
-		{
-			if (list[i] > max)
-				max = list[i];
-		}
-		return max;
+		sampleSizes_variable = file.ReadIntoIntList(origSampleCount);
 	}
 
 	private StszBox(byte[] versionFlags, BoxHeader header, IBox parent, IList<uint> sampleSizes)
