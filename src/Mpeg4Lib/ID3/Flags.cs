@@ -1,12 +1,9 @@
-﻿using System;
-using System.Linq;
-
-namespace Mpeg4Lib.ID3;
+﻿namespace Mpeg4Lib.ID3;
 
 public class Flags
 {
 	public int Size => _flags.Length;
-	private byte[] _flags;
+	private readonly byte[] _flags;
 	public byte[] ToBytes() => _flags.ToArray();
 	public Flags(params byte[] flags)
 	{

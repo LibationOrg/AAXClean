@@ -1,7 +1,4 @@
-﻿using System;
-using System.IO;
-using System.Linq;
-using System.Text;
+﻿using System.Text;
 
 namespace Mpeg4Lib.ID3;
 
@@ -14,7 +11,7 @@ public enum ChapterFlags
 
 public class CHAPFrame : Frame
 {
-	public override int Size => Encoding.ASCII.GetByteCount(ChapterID) + 1 + 4 * 4 + Children.Sum(c => c.Size + 10);
+	public override int Size => Encoding.ASCII.GetByteCount(ChapterID) + 1 + (4 * 4) + Children.Sum(c => c.Size + 10);
 	public string ChapterID { get; set; }
 	public TimeSpan StartTime { get; set; }
 	public TimeSpan EndTime { get; set; }
@@ -39,7 +36,7 @@ public class CHAPFrame : Frame
 
 	public CHAPFrame(Stream file, Header header, Frame parent) : base(header, parent)
 	{
-		var endPosition = file.Position + Header.Size;
+		long endPosition = file.Position + Header.Size;
 		ChapterID = ReadNullTerminatedString(file, false);
 		StartTime = TimeSpan.FromMilliseconds(Header.ReadUInt32BE(file));
 		EndTime = TimeSpan.FromMilliseconds(Header.ReadUInt32BE(file));

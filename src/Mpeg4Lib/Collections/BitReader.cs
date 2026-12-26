@@ -1,7 +1,4 @@
-﻿using System;
-using System.Linq;
-
-namespace Mpeg4Lib.Collections;
+﻿namespace Mpeg4Lib.Collections;
 
 public class BitReader
 {
@@ -15,7 +12,7 @@ public class BitReader
 
 	public int Position
 	{
-		get => byteIndex * 8 + bitIndex;
+		get => (byteIndex * 8) + bitIndex;
 		set
 		{
 			ArgumentOutOfRangeException.ThrowIfLessThan(value, 0, nameof(Position));
@@ -30,7 +27,7 @@ public class BitReader
 	public bool ReadBool() => Read(1) != 0;
 	public void ByteAlign()
 	{
-		var bitPad = Position % 8;
+		int bitPad = Position % 8;
 		if (bitPad != 0)
 			Position += 8 - bitPad;
 	}
@@ -65,8 +62,8 @@ public class BitReader
 	{
 		if (bitIndex != 0)
 		{
-			var toRead = 8 - bitIndex;
-			var value = Read(toRead);
+			int toRead = 8 - bitIndex;
+			uint value = Read(toRead);
 			writer.Write(value, toRead);
 		}
 		while (byteIndex < bytes.Length)

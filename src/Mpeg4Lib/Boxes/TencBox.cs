@@ -1,6 +1,4 @@
 ﻿using Mpeg4Lib.Util;
-using System;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -21,7 +19,7 @@ public class TencBox : FullBox
 			file.ReadByte();
 		else
 		{
-			var value = file.ReadByte();
+			int value = file.ReadByte();
 
 			DefaultCryptByteBlock = (byte)(value >> 4);
 			DefaultSkipByteBlock = (byte)(value & 0xf);

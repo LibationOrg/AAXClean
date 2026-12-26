@@ -1,11 +1,7 @@
 ﻿using Mpeg4Lib.Boxes;
 using Mpeg4Lib.Util;
-using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
 
 namespace Mpeg4Lib.Chunks;
 
@@ -57,7 +53,7 @@ public class DashChunkEntries : IEnumerable<ChunkEntry>
 			if (startSample > MaximumSample)
 				yield break; //No more samples in range
 
-			var trackChunk = ValidateMdatSize(moofBox, mdatBox, startSample);
+			ChunkEntry trackChunk = ValidateMdatSize(moofBox, mdatBox, startSample);
 			startSample += trackChunk.FrameDurations.Sum(d => d);
 			if (startSample > MinimumSample)
 			{
@@ -66,7 +62,7 @@ public class DashChunkEntries : IEnumerable<ChunkEntry>
 			else
 			{
 				//Skip over mdat to next moof
-				var endOfMdat = InputStream.Position + mdatBox.Header.TotalBoxSize - mdatBox.Header.HeaderSize;
+				long endOfMdat = InputStream.Position + mdatBox.Header.TotalBoxSize - mdatBox.Header.HeaderSize;
 				InputStream.SeekToOffset(endOfMdat);
 			}
 
@@ -83,19 +79,19 @@ public class DashChunkEntries : IEnumerable<ChunkEntry>
 		if (moofBox.Traf.Trun is not TrunBox trun)
 			throw new InvalidDataException($"The {nameof(TrafBox)} doesn't contain a {nameof(TrunBox)}");
 
-		var frameSizes
+		int[] frameSizes
 			= trun.sample_size_present ? trun.Samples.Select(s => s.SampleSize).OfType<int>().ToArray()
 			: moofBox.Traf.Tfhd.DefaultSampleSize is uint sampleSize ? Enumerable.Repeat((int)sampleSize, trun.Samples.Length).ToArray()
 			: throw new InvalidOperationException("Trun sample infos don't contain sample sizes and no default sample size is set.");
 
-		var mdatSize = mdatBox.Header.TotalBoxSize - mdatBox.Header.HeaderSize;
+		long mdatSize = mdatBox.Header.TotalBoxSize - mdatBox.Header.HeaderSize;
 		if (frameSizes.Sum() != mdatSize)
 			throw new InvalidDataException("Mdat box size doesn't match sample sizes in track fragment");
 
 		if (mdatSize > int.MaxValue)
 			throw new InvalidDataException("Mdat is larger than Int32.MaxValue");
 
-		var frameDurations
+		uint[] frameDurations
 			= trun.sample_duration_present ? trun.Samples.Select(s => s.SampleDuration).OfType<uint>().ToArray()
 			: moofBox.Traf.Tfhd.DefaultSampleDuration is uint sampleDuration ? Enumerable.Repeat(sampleDuration, trun.Samples.Length).ToArray()
 			: throw new InvalidOperationException("Trun sample infos don't contain sample durations and no default sample duration is set.");
@@ -137,7 +133,7 @@ public class DashChunkEntries : IEnumerable<ChunkEntry>
 		{
 			//Per-sample flags override any defaults, and per § 8.8.8 first-sample-flags
 			//shall not be present alongside them.
-			var syncFlags = new bool[trun.Samples.Length];
+			bool[] syncFlags = new bool[trun.Samples.Length];
 			for (int i = 0; i < syncFlags.Length; i++)
 			{
 				uint sampleFlags = trun.Samples[i].SampleFlags
@@ -153,7 +149,7 @@ public class DashChunkEntries : IEnumerable<ChunkEntry>
 			//Per § 8.8.8, first-sample-flags overrides the default flags for the first
 			//sample only; the remaining samples use the fragment default, or are treated
 			//as non-sync when no default is present.
-			var syncFlags = new bool[trun.Samples.Length];
+			bool[] syncFlags = new bool[trun.Samples.Length];
 			syncFlags[0] = (trun.FirstSampleFlags & SampleIsNonSyncSample) == 0;
 			if (tfhd.DefaultSampleFlags is uint restFlags && (restFlags & SampleIsNonSyncSample) == 0)
 			{
@@ -166,7 +162,7 @@ public class DashChunkEntries : IEnumerable<ChunkEntry>
 		if (tfhd.DefaultSampleFlags is uint defaultFlags)
 		{
 			bool sync = (defaultFlags & SampleIsNonSyncSample) == 0;
-			var syncFlags = new bool[trun.Samples.Length];
+			bool[] syncFlags = new bool[trun.Samples.Length];
 			for (int i = 0; i < syncFlags.Length; i++)
 				syncFlags[i] = sync;
 			return syncFlags;
@@ -191,7 +187,7 @@ public class DashChunkEntries : IEnumerable<ChunkEntry>
 				$"{nameof(SidxBox.Segment.StartsWithSAP)} = 1, " +
 				$"{nameof(SidxBox.Segment.ReferenceType)} = 0");
 
-		foreach (var segment in sidx.Segments)
+		foreach (SidxBox.Segment segment in sidx.Segments)
 		{
 			if (MinimumSample < firstSample + segment.SubsegmentDuration)
 				break;

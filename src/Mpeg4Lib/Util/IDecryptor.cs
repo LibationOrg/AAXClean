@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace Mpeg4Lib.Util;
+﻿namespace Mpeg4Lib.Util;
 
 public interface IDecryptor : IDisposable
 {

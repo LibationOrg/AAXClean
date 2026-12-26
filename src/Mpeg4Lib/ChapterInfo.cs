@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
+﻿using System.Collections;
 
 namespace Mpeg4Lib;
 
@@ -10,7 +7,7 @@ public record ChapterInfo : IEnumerable<Chapter>
 	public TimeSpan StartOffset { get; }
 	public TimeSpan EndOffset => Count == 0 ? StartOffset : _chapterList.Max(c => c.EndOffset);
 
-	private readonly List<Chapter> _chapterList = new();
+	private readonly List<Chapter> _chapterList = [];
 	public IReadOnlyList<Chapter> Chapters => _chapterList;
 	public int Count => _chapterList.Count;
 	public int RenderSize => _chapterList.Sum(c => c.RenderSize);

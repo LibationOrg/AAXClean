@@ -54,7 +54,7 @@ public class DeltaIntCollection : ICollection<uint>
 			yield break;
 		uint startNumber = this.startNumber;
 		yield return startNumber;
-		foreach (var delta in Deltas)
+		foreach (uint delta in Deltas)
 		{
 			startNumber += delta;
 			yield return startNumber;
@@ -68,7 +68,7 @@ public class DeltaIntCollection : ICollection<uint>
 			throw new ArgumentOutOfRangeException(nameof(arrayIndex));
 		if (array.Length - arrayIndex < Count)
 			throw new ArgumentException("Not enough space in destination array", nameof(array));
-		foreach (var sampleNumber in EnumerateSamples())
+		foreach (uint sampleNumber in EnumerateSamples())
 			array[arrayIndex++] = sampleNumber;
 	}
 

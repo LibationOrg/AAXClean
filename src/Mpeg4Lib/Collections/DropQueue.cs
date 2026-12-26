@@ -18,7 +18,7 @@ public class DropQueue<T>(int capacity = 4) : IReadOnlyList<T>
 	public T PushFront(T item)
 	{
 		//Drop the oldest sample
-		var dropped = _buffer[zeroIndex];
+		T? dropped = _buffer[zeroIndex];
 		_buffer[zeroIndex] = item;
 		zeroIndex = (zeroIndex + 1) % Count;
 		return dropped;
@@ -31,7 +31,7 @@ public class DropQueue<T>(int capacity = 4) : IReadOnlyList<T>
 		zeroIndex--;
 		if (zeroIndex < 0)
 			zeroIndex += Count;
-		var dropped = _buffer[zeroIndex];
+		T? dropped = _buffer[zeroIndex];
 		_buffer[zeroIndex] = item;
 		return dropped;
 	}
@@ -41,7 +41,7 @@ public class DropQueue<T>(int capacity = 4) : IReadOnlyList<T>
 	/// <returns>The item removed from the queue.</returns>
 	public T Drop()
 	{
-		var item = _buffer[zeroIndex];
+		T? item = _buffer[zeroIndex];
 		Count--;
 		if (zeroIndex == Count)
 		{
@@ -79,7 +79,7 @@ public class DropQueue<T>(int capacity = 4) : IReadOnlyList<T>
 	{
 		for (int i = 0; i < Count; i++)
 		{
-			var index = (zeroIndex + i) % Count;
+			int index = (zeroIndex + i) % Count;
 			yield return _buffer[index];
 		}
 	}

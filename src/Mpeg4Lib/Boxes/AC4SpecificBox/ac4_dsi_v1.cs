@@ -1,5 +1,4 @@
 ﻿using Mpeg4Lib.Collections;
-using System;
 
 namespace Mpeg4Lib.Boxes.AC4SpecificBox;
 
@@ -58,11 +57,11 @@ public class ac4_dsi_v1
 		for (int i = 0; i < n_presentations; i++)
 		{
 			uint presentation_bytes;
-			var presentation_version = reader.Read(8);
-			var pres_bytes = reader.Read(8);
+			uint presentation_version = reader.Read(8);
+			uint pres_bytes = reader.Read(8);
 			if (pres_bytes == 255)
 			{
-				var add_pres_bytes = reader.Read(16);
+				uint add_pres_bytes = reader.Read(16);
 				pres_bytes += add_pres_bytes;
 			}
 			if (presentation_version == 0)
@@ -75,14 +74,14 @@ public class ac4_dsi_v1
 				if (presentation_version is 1 or 2)
 				{
 					//2 is an Extension to AC-4 DSI
-					var start = reader.Position;
+					int start = reader.Position;
 					presentations[i] = new ac4_presentation_v1_dsi(presentation_version, pres_bytes, reader);
 					presentation_bytes = (uint)(reader.Position - start) / 8;
 				}
 				else
 					presentation_bytes = 0;
 			}
-			var skip_bytes = pres_bytes - presentation_bytes;
+			uint skip_bytes = pres_bytes - presentation_bytes;
 			reader.Position += 8 * (int)skip_bytes;
 		}
 	}

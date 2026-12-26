@@ -1,6 +1,4 @@
 ﻿using Mpeg4Lib.Util;
-using System;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -17,7 +15,7 @@ public class PsshBox : FullBox
 		int initDataSize = file.ReadInt32BE();
 		InitData = file.ReadBlock(initDataSize);
 
-		var remaining = (int)(header.TotalBoxSize - header.HeaderSize - 4 - 16 - sizeof(int) - initDataSize);
+		int remaining = (int)(header.TotalBoxSize - header.HeaderSize - 4 - 16 - sizeof(int) - initDataSize);
 		ExtraData = file.ReadBlock(remaining);
 	}
 

@@ -1,6 +1,4 @@
-﻿using System;
-using System.Diagnostics;
-using System.IO;
+﻿using System.Diagnostics;
 using System.Text;
 
 namespace Mpeg4Lib.Boxes;
@@ -17,9 +15,9 @@ public class AppleTagBox : Box
 			throw new ArgumentOutOfRangeException(nameof(name), $"{nameof(name)} must be exactly 4 bytes long");
 
 		int size = data.Length + 2 + 8 /* empty Box size*/ ;
-		BoxHeader header = new BoxHeader((uint)size, name);
+		BoxHeader header = new((uint)size, name);
 
-		AppleTagBox tagBox = new AppleTagBox(header, parent);
+		AppleTagBox tagBox = new(header, parent);
 		AppleDataBox.Create(tagBox, data, dataType);
 
 		parent.Children.Add(tagBox);

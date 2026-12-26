@@ -1,5 +1,3 @@
-using System.IO;
-
 namespace Mpeg4Lib.Boxes;
 
 //ISO/IEC 14496-12 § 8.6.5 Edit Box: container for the edit list.
@@ -7,8 +5,8 @@ public class EdtsBox : Box
 {
 	public static EdtsBox CreateBlank(TrakBox parent)
 	{
-		BoxHeader header = new BoxHeader(8, "edts");
-		EdtsBox edtsBox = new EdtsBox(header, parent);
+		BoxHeader header = new(8, "edts");
+		EdtsBox edtsBox = new(header, parent);
 
 		//Conventionally edts appears between tkhd and mdia.
 		int tkhdIndex = parent.Children.IndexOf(parent.Tkhd);

@@ -1,6 +1,4 @@
 ﻿using Mpeg4Lib.Util;
-using System.Collections.Generic;
-using System.IO;
 using System.Text;
 
 namespace Mpeg4Lib.Boxes;
@@ -22,7 +20,7 @@ public class SchmBox : FullBox
 
 		if ((Flags & 1) == 1)
 		{
-			List<byte> blist = new();
+			List<byte> blist = [];
 			while (file.Position < endPos)
 			{
 				byte lastByte = (byte)file.ReadByte();

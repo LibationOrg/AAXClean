@@ -14,14 +14,14 @@ public class ChunkEntryList : IReadOnlyCollection<ChunkEntry>
 	private readonly SttsBox Stts;
 	private readonly StscBox Stsc;
 	private readonly uint TrackId;
-	OrderedEnumerableSet<uint>? SyncSampleNumbers;
+	private readonly OrderedEnumerableSet<uint>? SyncSampleNumbers;
 	public int Count { get; }
 
 	public ChunkEntryList(TrakBox track)
 	{
 		TrackId = track.Tkhd.TrackID;
 		Stsz = track.Mdia.Minf.Stbl.Stsz ?? throw new ArgumentNullException(nameof(track));
-		var coBox = track.Mdia.Minf.Stbl.COBox;
+		IChunkOffsets coBox = track.Mdia.Minf.Stbl.COBox;
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(coBox.EntryCount, (uint)int.MaxValue, "COBox.EntryCount");
 		ChunkOffsets = coBox.ChunkOffsets;
 		Count = (int)coBox.EntryCount;
@@ -41,13 +41,13 @@ public class ChunkEntryList : IReadOnlyCollection<ChunkEntry>
 	private IEnumerable<ChunkEntry> EnumerateChunks()
 	{
 		long startSample = 0;
-		foreach (var chunkFrames in Stsc.EnumerateChunkFrameTable((uint)Count))
+		foreach (ChunkFrames chunkFrames in Stsc.EnumerateChunkFrameTable((uint)Count))
 		{
 			long chunkOffset = ChunkOffsets[(int)chunkFrames.ChunkIndex];
 
 			(int[] frameSizes, int totalChunkSize) = Stsz.GetFrameSizes(chunkFrames.FirstFrameIndex, chunkFrames.NumberOfFrames);
 
-			var frameDurations = Stts.EnumerateFrameDeltas(chunkFrames.FirstFrameIndex).Take(frameSizes.Length).ToArray();
+			uint[] frameDurations = Stts.EnumerateFrameDeltas(chunkFrames.FirstFrameIndex).Take(frameSizes.Length).ToArray();
 
 			bool[]? syncFlags = null;
 			if (SyncSampleNumbers is not null)
@@ -61,7 +61,7 @@ public class ChunkEntryList : IReadOnlyCollection<ChunkEntry>
 			{
 				TrackId = TrackId,
 				FrameSizes = frameSizes,
-				ChunkIndex = (uint)chunkFrames.ChunkIndex,
+				ChunkIndex = chunkFrames.ChunkIndex,
 				ChunkSize = totalChunkSize,
 				ChunkOffset = chunkOffset,
 				FirstSample = startSample,

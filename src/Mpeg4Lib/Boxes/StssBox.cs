@@ -1,12 +1,6 @@
 using Mpeg4Lib.Collections;
 using Mpeg4Lib.Util;
-using System;
-using System.Buffers.Binary;
-using System.Collections;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Runtime.InteropServices;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -17,14 +11,14 @@ namespace Mpeg4Lib.Boxes;
 //frames that are not valid entry points.
 public class StssBox : FullBox
 {
-	public override long RenderSize => base.RenderSize + 4 + SampleNumbers.Count * 4;
+	public override long RenderSize => base.RenderSize + 4 + (SampleNumbers.Count * 4);
 	public ICollection<uint> SampleNumbers { get; }
 
 	public static StssBox Create(IBox parent, ICollection<uint>? sampleNumbers = null)
 	{
 		int size = 4 + 12 /* empty Box size*/;
-		BoxHeader header = new BoxHeader((uint)size, "stss");
-		StssBox stssBox = new StssBox([0, 0, 0, 0], header, parent, sampleNumbers);
+		BoxHeader header = new((uint)size, "stss");
+		StssBox stssBox = new([0, 0, 0, 0], header, parent, sampleNumbers);
 		parent.Children.Add(stssBox);
 		return stssBox;
 	}

@@ -7,7 +7,7 @@ public interface IChunkOffsets : IBox
 	uint EntryCount { get; }
 	ChunkOffsetList ChunkOffsets { get; }
 
-	public static IChunkOffsets Create(StblBox stbl, ChunkOffsetList offsets)
+	static IChunkOffsets Create(StblBox stbl, ChunkOffsetList offsets)
 	{
 		if (offsets.Count == 0)
 			return StcoBox.CreateBlank(stbl, offsets);

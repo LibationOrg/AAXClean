@@ -1,7 +1,4 @@
 ﻿using Mpeg4Lib.Util;
-using System;
-using System.IO;
-using System.Linq;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -22,7 +19,7 @@ public class SencBox : FullBox
 		//This is a hack. By ISO/IEC 23001-7 § 7.2, senc should know Per_Sample_IV_Size.
 		//Since Mpeg4Lib doesn't maintain a full-file context when decoding, this reader
 		//can't know the value of Per_Sample_IV_Size. Also does not support 
-		var ivSize = (int)((header.TotalBoxSize - 16) / SampleCount);
+		int ivSize = (int)((header.TotalBoxSize - 16) / SampleCount);
 		if (ivSize <= 0)
 			return;
 
@@ -39,7 +36,7 @@ public class SencBox : FullBox
 		file.WriteInt32BE(SampleCount);
 		if (IVs is not null)
 		{
-			foreach (var iv in IVs)
+			foreach (byte[] iv in IVs)
 				file.Write(iv);
 		}
 	}

@@ -1,6 +1,4 @@
-﻿using System;
-using System.IO;
-using System.Text;
+﻿using System.Text;
 
 namespace Mpeg4Lib.ID3;
 
@@ -13,13 +11,13 @@ public class FrameHeader : Header
 
 	public static FrameHeader Create(Stream file, ushort version)
 	{
-		var originalPosition = file.Position;
+		long originalPosition = file.Position;
 		if (version == 0x200)
 		{
 			Span<byte> bts2 = stackalloc byte[6];
 			file.ReadExactly(bts2);
-			var frameID = Encoding.ASCII.GetString(bts2.Slice(0, 3));
-			var size = (bts2[3] << 16) | (bts2[4] << 8) | bts2[5];
+			string frameID = Encoding.ASCII.GetString(bts2.Slice(0, 3));
+			int size = (bts2[3] << 16) | (bts2[4] << 8) | bts2[5];
 			return new FrameHeader(frameID, 0, version, size);
 		}
 		else
@@ -27,8 +25,8 @@ public class FrameHeader : Header
 			Span<byte> bts = stackalloc byte[4];
 			file.ReadExactly(bts);
 
-			var frameID = Encoding.ASCII.GetString(bts);
-			var size = version >= 0x400 ? UnSyncSafify(ReadUInt32BE(file)) : (int)ReadUInt32BE(file);
+			string frameID = Encoding.ASCII.GetString(bts);
+			int size = version >= 0x400 ? UnSyncSafify(ReadUInt32BE(file)) : (int)ReadUInt32BE(file);
 
 			return new FrameHeader(frameID, ReadUInt16BE(file), version, size);
 		}

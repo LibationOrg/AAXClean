@@ -1,6 +1,4 @@
-﻿using System.IO;
-
-namespace Mpeg4Lib.Descriptors;
+﻿namespace Mpeg4Lib.Descriptors;
 
 public class DescriptorHeader
 {
@@ -15,8 +13,8 @@ public class DescriptorHeader
 		TagID = (byte)file.ReadByte();
 
 		long start = file.Position;
-		var originalInternalSize = ExpandableClass.DecodeSize(file);
-		var originalSizeOfSize = (int)(file.Position - start);
+		int originalInternalSize = ExpandableClass.DecodeSize(file);
+		int originalSizeOfSize = (int)(file.Position - start);
 		HeaderSize = originalSizeOfSize + 1;
 		TotalBoxSize = HeaderSize + originalInternalSize;
 	}
@@ -35,7 +33,7 @@ public class DescriptorHeader
 	/// <returns>The size, in bytes, or the expandable class's "size" field</returns>
 	public int GetEncodedSizeLength(int internalSize)
 	{
-		var minimumEncodeSize = HeaderSize - 1;
+		int minimumEncodeSize = HeaderSize - 1;
 		return ExpandableClass.GetSizeByteCount(internalSize, minimumEncodeSize);
 	}
 }

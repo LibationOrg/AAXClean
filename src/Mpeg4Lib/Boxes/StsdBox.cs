@@ -1,6 +1,4 @@
 ﻿using Mpeg4Lib.Util;
-using System.Collections.Generic;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -17,7 +15,7 @@ public class StsdBox : FullBox
 
 		for (int i = 0; i < EntryCount; i++)
 		{
-			BoxHeader h = new BoxHeader(file);
+			BoxHeader h = new(file);
 			if (hdlr?.HandlerType == "soun")
 			{
 				AudioSampleEntry = new AudioSampleEntry(file, h, this);
@@ -25,13 +23,13 @@ public class StsdBox : FullBox
 			}
 			else if (hdlr?.HandlerType == "vide")
 			{
-				var entry = new VisualSampleEntry(file, h, this);
+				VisualSampleEntry entry = new(file, h, this);
 				VisualSampleEntries.Add(entry);
 				Children.Add(entry);
 			}
 			else
 			{
-				UnknownBox unknownSampleEntry = new UnknownBox(file, h, this);
+				UnknownBox unknownSampleEntry = new(file, h, this);
 				Children.Add(unknownSampleEntry);
 			}
 		}

@@ -4,7 +4,7 @@ namespace AAXClean;
 
 internal class BitrateTabulator(TimeSpan maxRuntime)
 {
-	public required int SampleRate 
+	public required int SampleRate
 	{
 		get;
 		set
@@ -19,7 +19,7 @@ internal class BitrateTabulator(TimeSpan maxRuntime)
 	public long TotalSize { get; private set; }
 
 	private long MinSamplesToAverage;
-	private DropQueue<FrameInfo> SampleInfos { get; } = new();
+	private DropQueue<FrameInfo> SampleInfos { get; } = [];
 	private uint SamplesInQueue;
 	private long SizeInQueue;
 	private double maxRate;
@@ -36,8 +36,8 @@ internal class BitrateTabulator(TimeSpan maxRuntime)
 		}
 		else
 		{
-			var newFrame = new FrameInfo(sampleBytes, numSamples);
-			var dropped = SampleInfos.PushFront(newFrame);
+			FrameInfo newFrame = new(sampleBytes, numSamples);
+			FrameInfo dropped = SampleInfos.PushFront(newFrame);
 			SizeInQueue += newFrame.SizeInBytes - dropped.SizeInBytes;
 			SamplesInQueue += newFrame.NumSamples;
 			SamplesInQueue -= dropped.NumSamples;

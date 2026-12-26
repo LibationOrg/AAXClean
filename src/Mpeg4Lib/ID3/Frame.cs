@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
+﻿using System.Text;
 
 namespace Mpeg4Lib.ID3;
 
@@ -11,7 +7,7 @@ public abstract class Frame
 	public Header Header { get; }
 	protected Frame Parent { get; }
 	public virtual int Size => Children.Sum(b => b.Size);
-	public List<Frame> Children { get; } = new();
+	public List<Frame> Children { get; } = [];
 	public virtual ushort Version => Parent.Version;
 
 	public Frame(Header header, Frame parent)
@@ -26,7 +22,7 @@ public abstract class Frame
 
 		Render(file);
 
-		foreach (var child in Children)
+		foreach (Frame child in Children)
 			child.Save(file, version);
 	}
 
@@ -34,11 +30,11 @@ public abstract class Frame
 
 	protected void LoadChildren(Stream file, long endPosition)
 	{
-		var origPosition = file.Position;
+		long origPosition = file.Position;
 
 		while (file.Position < endPosition
 			&& origPosition == file.Position
-			&& TagFactory.CreateTag(file, this, out var lengthRead) is Frame child and not EmptyFrame)
+			&& TagFactory.CreateTag(file, this, out int lengthRead) is Frame child and not EmptyFrame)
 		{
 			origPosition += lengthRead;
 			Children.Add(child);
@@ -48,7 +44,7 @@ public abstract class Frame
 
 	public static string ReadSizeString(Stream file, bool unicode, int bytes)
 	{
-		var buff= new byte[bytes];
+		byte[] buff = new byte[bytes];
 		file.ReadExactly(buff);
 
 		return (unicode ? Encoding.Unicode : Encoding.ASCII).GetString(buff);
@@ -56,10 +52,10 @@ public abstract class Frame
 
 	public static string ReadNullTerminatedString(Stream file, bool unicode)
 	{
-		List<byte> lst = new List<byte>();
+		List<byte> lst = [];
 		if (unicode)
 		{
-			var blob = new byte[2];
+			byte[] blob = new byte[2];
 			file.ReadExactly(blob);
 			while (blob[0] != 0 || blob[1] != 0)
 			{
@@ -92,7 +88,7 @@ public abstract class Frame
 		if (str.Length == 0) return 4;
 
 		int strLen = Encoding.Unicode.GetByteCount(str);
-		var c0 = str[0];
+		char c0 = str[0];
 
 		if (c0 != '\ufffe' && c0 != '\ufeff')
 			strLen += 2;
@@ -107,7 +103,7 @@ public abstract class Frame
 	{
 		int strLen = str.Length;
 		if (strLen == 0) return Encoding.Unicode.GetPreamble();
-		var c0 = str[0];
+		char c0 = str[0];
 
 		if (c0 == '\ufffe' || c0 == '\ufeff')
 		{
@@ -115,8 +111,8 @@ public abstract class Frame
 		}
 		else
 		{
-			var bts = new byte[2 * (strLen + 1)];
-			var preamble = Encoding.Unicode.GetPreamble();
+			byte[] bts = new byte[2 * (strLen + 1)];
+			byte[] preamble = Encoding.Unicode.GetPreamble();
 			Array.Copy(preamble, bts, preamble.Length);
 
 			Encoding.Unicode.GetBytes(str, 0, str.Length, bts, preamble.Length);

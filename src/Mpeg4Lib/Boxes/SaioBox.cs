@@ -1,5 +1,4 @@
 ﻿using Mpeg4Lib.Util;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -60,12 +59,12 @@ public class SaioBox : FullBox, ISaioBox
 
 		if (offsets_32 != null)
 		{
-			foreach (var offset in offsets_32)
+			foreach (uint offset in offsets_32)
 				file.WriteUInt32BE(offset);
 		}
 		else if (offsets_64 != null)
 		{
-			foreach (var offset in offsets_64)
+			foreach (long offset in offsets_64)
 				file.WriteInt64BE(offset);
 		}
 	}

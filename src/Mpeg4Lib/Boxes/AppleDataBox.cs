@@ -1,6 +1,5 @@
 ﻿using Mpeg4Lib.Util;
 using System.Diagnostics;
-using System.IO;
 using System.Text;
 
 namespace Mpeg4Lib.Boxes;
@@ -32,9 +31,9 @@ public class AppleDataBox : Box
 	public static AppleDataBox Create(IBox parent, byte[] data, AppleDataType type)
 	{
 		int size = data.Length + 8 /* empty Box size*/;
-		BoxHeader header = new BoxHeader((uint)size, "data");
+		BoxHeader header = new((uint)size, "data");
 
-		AppleDataBox dataBox = new AppleDataBox(header, parent, data, type);
+		AppleDataBox dataBox = new(header, parent, data, type);
 
 		parent.Children.Add(dataBox);
 		return dataBox;

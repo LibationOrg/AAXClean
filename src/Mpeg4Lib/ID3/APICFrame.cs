@@ -1,5 +1,4 @@
-﻿using System.IO;
-using System.Text;
+﻿using System.Text;
 
 namespace Mpeg4Lib.ID3;
 
@@ -9,7 +8,7 @@ public class APICFrame : Frame
 	{
 		get
 		{
-			var fixedSize = 1 + ImageFormat.Length + 1 + 1 + Image.Length;
+			int fixedSize = 1 + ImageFormat.Length + 1 + 1 + Image.Length;
 
 			if (IsUnicode(Description))
 				return UnicodeLength(Description) + 2 + fixedSize;
@@ -24,8 +23,8 @@ public class APICFrame : Frame
 
 	public APICFrame(Stream file, Header header, Frame parent) : base(header, parent)
 	{
-		var startPos = file.Position;
-		var textEncoding = file.ReadByte();
+		long startPos = file.Position;
+		int textEncoding = file.ReadByte();
 		ImageFormat = ReadNullTerminatedString(file, false);
 		Description = ReadNullTerminatedString(file, textEncoding == 1);
 		Type = (byte)file.ReadByte();

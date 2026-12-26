@@ -1,7 +1,4 @@
-﻿using System;
-using System.IO;
-
-namespace Mpeg4Lib.ID3;
+﻿namespace Mpeg4Lib.ID3;
 
 public class Id3Header : Header
 {
@@ -20,7 +17,7 @@ public class Id3Header : Header
 			if (bts[0] == 'I' && bts[1] == 'D' && bts[2] == '3' //"ID3"
 				&& bts[3] is 2 or 3 or 4)  //ID3v2.2, ID3v2.3, or ID3v2.4
 			{
-				ushort version = (ushort)(bts[3] << 8 | file.ReadByte());
+				ushort version = (ushort)((bts[3] << 8) | file.ReadByte());
 				return new Id3Header(version, file);
 			}
 			return null;

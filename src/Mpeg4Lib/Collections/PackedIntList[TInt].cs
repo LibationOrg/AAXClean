@@ -35,7 +35,7 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 		}
 	}
 
-	private int GetByteCount(int numItems) => (numItems * _intSizeInBits + 7) / 8;
+	private int GetByteCount(int numItems) => ((numItems * _intSizeInBits) + 7) / 8;
 
 	public PackedIntList() : this(1, 1024) { }
 	public PackedIntList(int intSizeInBits, int capacity)
@@ -58,10 +58,10 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 	public PackedIntList<TOther> Cast<TOther>()
 		where TOther : IBinaryInteger<TOther>, IUnsignedNumber<TOther>, IBitwiseOperators<TOther, TOther, TOther>
 	{
-		var otherSize = int.CreateTruncating(TOther.PopCount(TOther.AllBitsSet));
+		int otherSize = int.CreateTruncating(TOther.PopCount(TOther.AllBitsSet));
 		if (otherSize < _intSizeInBits)
 			throw new InvalidOperationException($"Cannot cast PackedIntList<{typeof(TInt).Name}> to PackedIntList<{typeof(TOther).Name}> because the source type is larger than the target type.");
-	
+
 		return new PackedIntList<TOther>(_intSizeInBits, _singleBufferSize, _buffers, _lastAllocatedBufferIndex, _numInts);
 	}
 
@@ -82,7 +82,7 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 	{
 		if (values.Length == 0)
 			return;
-		var nddedCapacity = GetByteCount(_numInts + values.Length);
+		int nddedCapacity = GetByteCount(_numInts + values.Length);
 		Grow(nddedCapacity);
 		GetBufferIndecies(_numInts, out int bufferIndex, out int bufferOffset, out int bitIndex);
 		for (int i = 0; i < values.Length; i++, _numInts++)
@@ -101,11 +101,11 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 	{
 		if (values.Count == 0)
 			return;
-		var nddedCapacity = GetByteCount(_numInts + values.Count);
+		int nddedCapacity = GetByteCount(_numInts + values.Count);
 		Grow(nddedCapacity);
 		GetBufferIndecies(_numInts, out int bufferIndex, out int bufferOffset, out int bitIndex);
 
-		foreach (var value in values)
+		foreach (TInt value in values)
 		{
 			if (ExpandIntegerSizeIfNeeded(value))
 			{
@@ -120,13 +120,13 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 
 	private bool ExpandIntegerSizeIfNeeded(TInt newValue)
 	{
-		var newIntSize = newValue.GetShortestBitLength();
+		int newIntSize = newValue.GetShortestBitLength();
 		if (newIntSize <= _intSizeInBits)
 			return false;
 
 		long singleBufferItemCapacity = _singleBufferSize * 8L / _intSizeInBits;
 		var newList = new PackedIntList<TInt>(newIntSize, int.CreateChecked(singleBufferItemCapacity));
-		foreach (var v in Enumerate())
+		foreach (TInt v in Enumerate())
 			newList.Add(v);
 		_buffers = newList._buffers;
 		_lastAllocatedBufferIndex = newList._lastAllocatedBufferIndex;
@@ -138,7 +138,7 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 	public void Add(TInt item)
 	{
 		ExpandIntegerSizeIfNeeded(item);
-		var nddedCapacity = GetByteCount(_numInts + 1);
+		int nddedCapacity = GetByteCount(_numInts + 1);
 		Grow(nddedCapacity);
 		GetBufferIndecies(_numInts, out int bufferIndex, out int bufferOffset, out int bitIndex);
 		SetValue(item, ref bufferIndex, ref bufferOffset, ref bitIndex);
@@ -155,7 +155,7 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 	}
 
 	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-	void GetBufferIndecies(int index, out int bufferIndex, out int bufferOffset, out int bitIndex)
+	private void GetBufferIndecies(int index, out int bufferIndex, out int bufferOffset, out int bitIndex)
 	{
 		checked
 		{
@@ -172,11 +172,11 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 		while (numBits > 0)
 		{
 			int bitsToWrite = Math.Min(numBits, 8 - bitIndex);
-			int writeBytesMask =((1 << bitsToWrite) - 1) << bitIndex;
+			int writeBytesMask = ((1 << bitsToWrite) - 1) << bitIndex;
 
 			byte b = (byte)(_buffers[bufferIndex]![bufferOffset] & ~writeBytesMask);
 			b |= (byte)(byte.CreateTruncating((value >> (numBits - bitsToWrite)) << bitIndex) & writeBytesMask);
-			_buffers[bufferIndex]![bufferOffset] = (byte)b;
+			_buffers[bufferIndex]![bufferOffset] = b;
 
 			numBits -= bitsToWrite;
 			AdvanceBufferIndex(ref bufferIndex, ref bufferOffset, ref bitIndex, bitsToWrite);
@@ -229,7 +229,7 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 
 	public bool Contains(TInt item)
 	{
-		foreach (var v in Enumerate())
+		foreach (TInt v in Enumerate())
 			if (v == item)
 				return true;
 		return false;
@@ -237,13 +237,13 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 
 	public void CopyTo(TInt[] array, int arrayIndex)
 	{
-		foreach (var v in Enumerate())
+		foreach (TInt v in Enumerate())
 			array[arrayIndex++] = v;
 	}
 
 	public bool Remove(TInt item)
 	{
-		var index = IndexOf(item);
+		int index = IndexOf(item);
 		if (index >= 0)
 		{
 			RemoveAt(index);
@@ -255,7 +255,7 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 	public int IndexOf(TInt item)
 	{
 		int index = 0;
-		foreach (var v in Enumerate())
+		foreach (TInt v in Enumerate())
 		{
 			if (v == item)
 				return index;
@@ -278,10 +278,10 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 			GetBufferIndecies(index, out int start_bufferIndex, out int start_bufferOffset, out int start_bitIndex);
 			GetBufferIndecies(index + 1, out int end_bufferIndex, out int end_bufferOffset, out int end_bitIndex);
 
-			var value1 = GetValue(ref start_bufferIndex, ref start_bufferOffset, ref start_bitIndex);
+			TInt value1 = GetValue(ref start_bufferIndex, ref start_bufferOffset, ref start_bitIndex);
 			while (--toMove > 0)
 			{
-				var value2 = GetValue(ref start_bufferIndex, ref start_bufferOffset, ref start_bitIndex);
+				TInt value2 = GetValue(ref start_bufferIndex, ref start_bufferOffset, ref start_bitIndex);
 				SetValue(value1, ref end_bufferIndex, ref end_bufferOffset, ref end_bitIndex);
 				value1 = value2;
 			}
@@ -302,9 +302,9 @@ public class PackedIntList<TInt> : IList<TInt> where TInt : IBinaryInteger<TInt>
 			GetBufferIndecies(index, out int start_bufferIndex, out int start_bufferOffset, out int start_bitIndex);
 			GetBufferIndecies(index + 1, out int end_bufferIndex, out int end_bufferOffset, out int end_bitIndex);
 
-			while(toMove-- > 0)
+			while (toMove-- > 0)
 			{
-				var value = GetValue(ref end_bufferIndex, ref end_bufferOffset, ref end_bitIndex);
+				TInt value = GetValue(ref end_bufferIndex, ref end_bufferOffset, ref end_bitIndex);
 				SetValue(value, ref start_bufferIndex, ref start_bufferOffset, ref start_bitIndex);
 			}
 		}

@@ -1,7 +1,6 @@
 ﻿using Mpeg4Lib.Boxes.AC4SpecificBox;
 using Mpeg4Lib.Collections;
 using Mpeg4Lib.Util;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -23,7 +22,7 @@ public class Dac4Box : Box
 		Ac4Data = file.ReadBlock((int)(header.TotalBoxSize - header.HeaderSize));
 		try
 		{
-			var reader = new BitReader(Ac4Data);
+			BitReader reader = new(Ac4Data);
 			Ac4DsiV1 = new ac4_dsi_v1(reader);
 		}
 		catch

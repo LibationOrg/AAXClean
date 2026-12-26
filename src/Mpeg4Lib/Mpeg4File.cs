@@ -1,12 +1,6 @@
 ﻿using Mpeg4Lib.Boxes;
 using Mpeg4Lib.Chunks;
 using Mpeg4Lib.Util;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace Mpeg4Lib;
 
@@ -71,7 +65,7 @@ public class Mpeg4File : IDisposable
 
 	protected virtual uint CalculateBitrate()
 	{
-		var totalSize = Moov.AudioTrack.Mdia.Minf.Stbl.Stsz?.TotalSize;
+		long? totalSize = Moov.AudioTrack.Mdia.Minf.Stbl.Stsz?.TotalSize;
 		return !totalSize.HasValue || totalSize.Value == 0 ? 0 : (uint)Math.Round(totalSize.Value * 8 / Duration.TotalSeconds, 0);
 	}
 
@@ -81,14 +75,14 @@ public class Mpeg4File : IDisposable
 			throw new InvalidOperationException($"{nameof(InputStream)} must be readable, writable and seekable to save");
 
 		//Remove Free boxes and work with net size change
-		foreach (var box in Moov.GetFreeBoxes())
+		foreach (FreeBox box in Moov.GetFreeBoxes())
 			box.Parent?.Children.Remove(box);
 
 		InputStream.Position = 0;
 		bool moovInFront = Moov.Header.FilePosition < Mdat.Header.FilePosition;
 		if (moovInFront)
 		{
-			var totalSizeChange = Ftyp.RenderSize + Moov.RenderSize - Mdat.Header.FilePosition;
+			long totalSizeChange = Ftyp.RenderSize + Moov.RenderSize - Mdat.Header.FilePosition;
 			if (totalSizeChange == 0)
 			{
 				Ftyp.Save(InputStream);
@@ -118,7 +112,7 @@ public class Mpeg4File : IDisposable
 				else
 				{
 					//Replace the moov with a free box and write the moov at the end
-					var freeBoxSize = Mdat.Header.FilePosition - Ftyp.RenderSize;
+					long freeBoxSize = Mdat.Header.FilePosition - Ftyp.RenderSize;
 					if (freeBoxSize < 8)
 					{
 						//The only way this can happen is if the ftyp grew so much that it now exceeds the
@@ -213,7 +207,7 @@ public class Mpeg4File : IDisposable
 				}
 			}
 
-			var mdat = boxes.OfType<MdatBox>().Single();
+			MdatBox mdat = boxes.OfType<MdatBox>().Single();
 
 			//Figure out how much mdat must be shifted to make room for moov at the beginning.
 			long toShift = ftypeSize + moov.RenderSize - mdat.Header.FilePosition;
@@ -258,13 +252,13 @@ public class Mpeg4File : IDisposable
 
 		if (cEntryList.Count != chapterNames.Count) return null;
 
-		ChapterInfo chapterInfo = new();
+		ChapterInfo chapterInfo = [];
 
 		int subtractNext = 0;
 
 		for (int i = 0; i < chapterNames.Count; i++)
 		{
-			var sif = (int)sampleTimes[i].FrameDelta;
+			int sif = (int)sampleTimes[i].FrameDelta;
 
 			TimeSpan duration = TimeSpan.FromSeconds(Math.Max(0d, sif + subtractNext) / TimeScale);
 			chapterInfo.AddChapter(chapterNames[(int)cEntryList[i].ChunkIndex], duration);
@@ -292,7 +286,7 @@ public class Mpeg4File : IDisposable
 		if (disposing && Interlocked.CompareExchange(ref m_Disposed, 1, 0) == 0)
 		{
 			InputStream.Dispose();
-			foreach (var box in TopLevelBoxes)
+			foreach (IBox box in TopLevelBoxes)
 				box.Dispose();
 		}
 	}

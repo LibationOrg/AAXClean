@@ -1,26 +1,22 @@
 ﻿using Mpeg4Lib.Util;
-using System;
 using System.Buffers.Binary;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace Mpeg4Lib.Boxes;
 
 public class SttsBox : FullBox
 {
-	public override long RenderSize => base.RenderSize + 4 + EntryCount * 2 * 4;
+	public override long RenderSize => base.RenderSize + 4 + (EntryCount * 2 * 4);
 	public int EntryCount => Samples.Count;
-	public List<SampleEntry> Samples { get; } = new List<SampleEntry>();
+	public List<SampleEntry> Samples { get; } = [];
 
 	public static SttsBox CreateBlank(IBox parent)
 	{
 		int size = 4 + 12 /* empty Box size*/;
-		BoxHeader header = new BoxHeader((uint)size, "stts");
+		BoxHeader header = new((uint)size, "stts");
 
-		SttsBox sttsBox = new SttsBox([0, 0, 0, 0], header, parent);
+		SttsBox sttsBox = new([0, 0, 0, 0], header, parent);
 
 		parent.Children.Add(sttsBox);
 		return sttsBox;
@@ -31,9 +27,9 @@ public class SttsBox : FullBox
 	public SttsBox(Stream file, BoxHeader header, IBox? parent)
 		: base(file, header, parent)
 	{
-		var entryCount = file.ReadUInt32BE();
+		uint entryCount = file.ReadUInt32BE();
 		Debug.Assert(entryCount <= int.MaxValue);
-		Samples = new List<SampleEntry>((int)entryCount);
+		Samples = [with((int)entryCount)];
 		CollectionsMarshal.SetCount(Samples, (int)entryCount);
 		Span<SampleEntry> samples = CollectionsMarshal.AsSpan(Samples);
 
@@ -72,7 +68,7 @@ public class SttsBox : FullBox
 		{
 			if (workingIndex <= entry.FrameCount)
 			{
-				return TimeSpan.FromSeconds((beginDelta + workingIndex * entry.FrameDelta) / timeScale);
+				return TimeSpan.FromSeconds((beginDelta + (workingIndex * entry.FrameDelta)) / timeScale);
 			}
 
 			beginDelta += entry.FrameCount * (ulong)entry.FrameDelta;

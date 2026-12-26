@@ -1,6 +1,5 @@
 ﻿using Mpeg4Lib.Util;
 using System.Diagnostics;
-using System.IO;
 using System.Text;
 
 namespace Mpeg4Lib.Boxes;
@@ -13,17 +12,17 @@ public class MeanBox : FullBox
 	private string DebuggerDisplay => $"domain: {ReverseDnsDomain}";
 	public MeanBox(Stream file, BoxHeader header, IBox? parent) : base(file, header, parent)
 	{
-		var stringSize = RemainingBoxLength(file);
-		var stringData = file.ReadBlock((int)stringSize);
+		long stringSize = RemainingBoxLength(file);
+		byte[] stringData = file.ReadBlock((int)stringSize);
 		ReverseDnsDomain = Encoding.UTF8.GetString(stringData);
 	}
 
 	public static MeanBox Create(IBox? parent, string domain)
 	{
 		int size = Encoding.UTF8.GetByteCount(domain) + 12 /* empty FullBox size*/;
-		BoxHeader header = new BoxHeader((uint)size, "mean");
+		BoxHeader header = new((uint)size, "mean");
 
-		MeanBox meanBox = new MeanBox(header, parent, domain);
+		MeanBox meanBox = new(header, parent, domain);
 
 		parent?.Children.Add(meanBox);
 		return meanBox;

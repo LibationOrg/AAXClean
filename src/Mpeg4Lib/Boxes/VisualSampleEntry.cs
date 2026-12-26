@@ -1,6 +1,4 @@
 ﻿using Mpeg4Lib.Util;
-using System;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -10,8 +8,8 @@ public class VisualSampleEntry : SampleEntry
 		pre_defined1.Length +
 		reserved.Length +
 		pre_defined2.Length +
-		sizeof(ushort) * 4 +
-		sizeof(uint) * 2 +
+		(sizeof(ushort) * 4) +
+		(sizeof(uint) * 2) +
 		reserved2.Length +
 		pre_defined3.Length +
 		32;
@@ -39,8 +37,8 @@ public class VisualSampleEntry : SampleEntry
 		VerticalResolution = file.ReadUInt32BE();
 		reserved2 = file.ReadBlock(4);
 		FrameCount = file.ReadUInt16BE();
-		var compressorNameBytes = file.ReadBlock(32);
-		var displaySize = compressorNameBytes[0];
+		byte[] compressorNameBytes = file.ReadBlock(32);
+		byte displaySize = compressorNameBytes[0];
 		if (displaySize > 31)
 			throw new InvalidOperationException("Compressor name must be 31 characters or fewer.");
 		CompressorName = System.Text.Encoding.UTF8.GetString(compressorNameBytes, 1, displaySize);
@@ -60,7 +58,7 @@ public class VisualSampleEntry : SampleEntry
 		file.WriteUInt32BE(VerticalResolution);
 		file.Write(reserved2);
 		file.WriteUInt16BE(FrameCount);
-		var compressorNameBytes = new byte[32];
+		byte[] compressorNameBytes = new byte[32];
 		if (CompressorName.Length > 31)
 			throw new InvalidOperationException("Compressor name must be 31 characters or fewer.");
 

@@ -1,17 +1,13 @@
 ﻿using Mpeg4Lib.Util;
-using System;
 using System.Buffers.Binary;
 using System.Collections;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace Mpeg4Lib.Boxes;
 
 public class Stz2Box : FullBox, IStszBox
 {
-	public override long RenderSize => base.RenderSize + 8 + Count * FieldSize / 8 + (FieldSize == 4 && Count % 2 == 1 ? 1 : 0);
+	public override long RenderSize => base.RenderSize + 8 + (Count * FieldSize / 8) + (FieldSize == 4 && Count % 2 == 1 ? 1 : 0);
 	public int Count => SampleSizes.Count;
 	public IList<ushort> SampleSizes { get; protected init; }
 	public long TotalSize => SampleSizes.Sum(s => (long)s);
@@ -26,14 +22,14 @@ public class Stz2Box : FullBox, IStszBox
 		Span<byte> reserved = stackalloc byte[4];
 		file.ReadExactly(reserved);
 		FieldSize = reserved[3];
-		var sampleCount = file.ReadUInt32BE();
+		uint sampleCount = file.ReadUInt32BE();
 
 		if (FieldSize is not (8 or 16))
 			throw new InvalidDataException($"Stsz field size ({FieldSize}). Valid values are 8 or 16.");
 		if (sampleCount > int.MaxValue)
 			throw new NotSupportedException($"Mpeg4Lib does not support MPEG-4 files with more than {int.MaxValue} samples");
 
-		var sampleSizes = new List<ushort>((int)sampleCount);
+		List<ushort> sampleSizes = new((int)sampleCount);
 		CollectionsMarshal.SetCount(sampleSizes, (int)sampleCount);
 		Span<ushort> shortSpan = CollectionsMarshal.AsSpan(sampleSizes);
 		SampleSizes = sampleSizes;
@@ -69,19 +65,19 @@ public class Stz2Box : FullBox, IStszBox
 	public static Stz2Box Create(IBox parent, IList<ushort> sampleSizes)
 	{
 		int size = 8 + 12 /* empty Box size*/;
-		BoxHeader header = new BoxHeader((uint)size, "stz2");
+		BoxHeader header = new((uint)size, "stz2");
 
-		var stszBox = new Stz2Box([0, 0, 0, 0], header, parent, sampleSizes, 16);
+		Stz2Box stszBox = new([0, 0, 0, 0], header, parent, sampleSizes, 16);
 
 		parent.Children.Add(stszBox);
 		return stszBox;
 	}
 
-	bool AllEightBit()
+	private bool AllEightBit()
 		=> TryGetShortSpan(out Span<ushort> shortSpan) ? shortSpan.AllLessThanOrEqual(byte.MaxValue)
 		: SampleSizes.All(s => s <= byte.MaxValue);
 
-	bool TryGetShortSpan(out Span<ushort> shortSpan)
+	private bool TryGetShortSpan(out Span<ushort> shortSpan)
 	{
 		if (SampleSizes is List<ushort> list)
 		{
@@ -119,7 +115,7 @@ public class Stz2Box : FullBox, IStszBox
 			}
 			else
 			{
-				foreach (var size in SampleSizes)
+				foreach (ushort size in SampleSizes)
 				{
 					file.WriteUInt16BE(size);
 				}
@@ -127,7 +123,7 @@ public class Stz2Box : FullBox, IStszBox
 		}
 		else
 		{
-			foreach (var size in SampleSizes)
+			foreach (ushort size in SampleSizes)
 			{
 				file.WriteByte((byte)size);
 			}

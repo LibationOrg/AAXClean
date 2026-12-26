@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
+﻿using System.Text;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -14,7 +10,7 @@ public class AppleListBox : Box
 
 		while (file.Position < endPos)
 		{
-			BoxHeader tagBoxHeader = new BoxHeader(file);
+			BoxHeader tagBoxHeader = new(file);
 
 			AppleTagBox appleTag
 				= tagBoxHeader.Type == "----"
@@ -32,7 +28,7 @@ public class AppleListBox : Box
 
 	public static AppleListBox CreateEmpty(IBox parent)
 	{
-		var ilist = new AppleListBox(parent);
+		AppleListBox ilist = new(parent);
 		parent.Children.Add(ilist);
 		return ilist;
 	}
@@ -91,7 +87,7 @@ public class AppleListBox : Box
 	public void EditOrAddTag(string name, byte[]? data)
 	{
 		EditOrAddTag(name, data, AppleDataType.ContainsData);
-	}	
+	}
 
 	public void EditOrAddTag<TData>(string name, TData? data) where TData : IAppleData<TData>
 	{

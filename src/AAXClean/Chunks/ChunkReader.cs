@@ -2,12 +2,6 @@
 using Mpeg4Lib.Boxes;
 using Mpeg4Lib.Chunks;
 using Mpeg4Lib.Util;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace AAXClean.Chunks;
 
@@ -23,7 +17,7 @@ internal class ChunkReader : IChunkReader
 	protected record TrackEntry(uint TrackId, uint Timescale, FrameFilterBase<FrameEntry> FirstFilter, TrakBox TrakBox);
 
 	public Action<ConversionProgressEventArgs>? OnProgressUpdateDelegate { get; set; }
-	protected Dictionary<uint, TrackEntry> TrackEntries { get; } = new();
+	protected Dictionary<uint, TrackEntry> TrackEntries { get; } = [];
 	protected Stream InputStream { get; }
 	protected TimeSpan StartTime { get; }
 	protected TimeSpan EndTime { get; }
@@ -48,14 +42,14 @@ internal class ChunkReader : IChunkReader
 		bool ChunkHasFrameInRange(ChunkEntry value)
 		{
 			uint timeScale = GetTrackEntryFromId(value.TrackId).Timescale;
-			var minimumSample = StartTime.TotalSeconds * timeScale;
-			var maximumSample = EndTime.TotalSeconds * timeScale;
+			double minimumSample = StartTime.TotalSeconds * timeScale;
+			double maximumSample = EndTime.TotalSeconds * timeScale;
 			return value.FirstSample <= maximumSample && (value.FirstSample + value.FrameDurations.Sum(d => d)) >= minimumSample;
 		}
 	}
 
 	protected TrackEntry GetTrackEntryFromId(uint trackId)
-		=> TrackEntries.TryGetValue(trackId, out var trackEntry) ? trackEntry
+		=> TrackEntries.TryGetValue(trackId, out TrackEntry? trackEntry) ? trackEntry
 		: throw new ArgumentOutOfRangeException(nameof(trackId), $"Track ID {trackId} is not present in this {nameof(ChunkReader)} instance.");
 
 	public virtual void AddTrack(TrakBox track, FrameFilterBase<FrameEntry> filter)
@@ -67,15 +61,15 @@ internal class ChunkReader : IChunkReader
 	public async Task RunAsync(CancellationTokenSource cancellationSource)
 	{
 		//All filters share the came cancellation source.
-		foreach (var filter in TrackEntries.Values.Select(e => e.FirstFilter))
+		foreach (FrameFilterBase<FrameEntry>? filter in TrackEntries.Values.Select(e => e.FirstFilter))
 			filter.SetCancellationToken(cancellationSource.Token);
 
 		OnInitialProgress();
-		var token = cancellationSource.Token;
+		CancellationToken token = cancellationSource.Token;
 
 		try
 		{
-			foreach (var c in EnumerateChunks())
+			foreach (ChunkEntry c in EnumerateChunks())
 			{
 				Memory<byte> chunkData = new byte[c.ChunkSize];
 				await InputStream.ReadNextChunkAsync(c.ChunkOffset, chunkData, token);
@@ -112,7 +106,7 @@ internal class ChunkReader : IChunkReader
 	{
 		long sampleIndex = chunk.FirstSample;
 
-		var trackEntry = GetTrackEntryFromId(chunk.TrackId);
+		TrackEntry trackEntry = GetTrackEntryFromId(chunk.TrackId);
 
 		long startSample = (long)(StartTime.TotalSeconds * trackEntry.Timescale);
 		long endSample = (long)(EndTime.TotalSeconds * trackEntry.Timescale);
@@ -130,8 +124,8 @@ internal class ChunkReader : IChunkReader
 
 			OnProgressReport(sampleIndex, trackEntry.Timescale);
 
-			var frameData = chunkData.Slice(start, chunk.FrameSizes[f]);
-			var frameEntry = CreateFrameEntry(chunk, f, frameDelta, sampleIndex, frameData);
+			Memory<byte> frameData = chunkData.Slice(start, chunk.FrameSizes[f]);
+			FrameEntry frameEntry = CreateFrameEntry(chunk, f, frameDelta, sampleIndex, frameData);
 			token.ThrowIfCancellationRequested();
 			await trackEntry.FirstFilter.AddInputAsync(frameEntry);
 		}

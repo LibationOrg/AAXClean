@@ -1,6 +1,4 @@
 ﻿using Mpeg4Lib.Util;
-using System;
-using System.IO;
 using System.Text;
 
 namespace Mpeg4Lib;

@@ -1,5 +1,4 @@
 ﻿using Mpeg4Lib.Collections;
-using System;
 
 namespace Mpeg4Lib.Boxes.AC4SpecificBox;
 
@@ -48,7 +47,7 @@ public class ac4_presentation_v1_dsi
 	public ac4_presentation_v1_dsi(uint presentation_version, uint pres_bytes, BitReader reader)
 	{
 		this.presentation_version = presentation_version;
-		var start = reader.Position;
+		int start = reader.Position;
 
 		presentation_config_v1 = (byte)reader.Read(5);
 		if (presentation_config_v1 is 6)
@@ -127,7 +126,7 @@ public class ac4_presentation_v1_dsi
 
 		reader.ByteAlign();
 
-		var read = reader.Position - start;
+		int read = reader.Position - start;
 		if (read <= (pres_bytes - 1) * 8)
 		{
 			de_indicator = (byte)reader.Read(1);

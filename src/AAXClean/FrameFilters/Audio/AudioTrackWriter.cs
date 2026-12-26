@@ -13,12 +13,12 @@ internal class AudioTrackWriter : IDisposable
 
 	private PackedIntList<uint> AudioSampleSizes { get; } = new(10, 100_000);
 	private BitrateTabulator BitrateTabulator { get; }
-	private ChunkOffsetList AudioChunks { get; } = new();
+	private ChunkOffsetList AudioChunks { get; } = [];
 	private DeltaIntCollection? SyncSamples { get; set; }
 	private SttsBox Stts { get; }
 	private StscBox Stsc { get; }
 	private StblBox Stbl { get; }
-	public AudioTrackWriter(TrakBox audioTrack,  AudioSampleEntry audioSampleEntry)
+	public AudioTrackWriter(TrakBox audioTrack, AudioSampleEntry audioSampleEntry)
 	{
 		ArgumentNullException.ThrowIfNull(audioTrack, nameof(audioTrack));
 		ArgumentNullException.ThrowIfNull(audioSampleEntry, nameof(audioSampleEntry));

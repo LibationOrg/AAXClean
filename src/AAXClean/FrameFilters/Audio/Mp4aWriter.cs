@@ -1,12 +1,13 @@
 ﻿using Mpeg4Lib.Boxes;
+using Mpeg4Lib.Descriptors;
 using Mpeg4Lib.Util;
 
 namespace AAXClean.FrameFilters.Audio;
 
 public class Mp4aWriter : IDisposable
 {
-	const bool UpdateCreationTime = false;
-	const bool RemoveSampleGroupDescriptions = true;
+	private const bool UpdateCreationTime = false;
+	private const bool RemoveSampleGroupDescriptions = true;
 	public Stream OutputFile { get; }
 	public MoovBox Moov { get; }
 
@@ -36,7 +37,7 @@ public class Mp4aWriter : IDisposable
 		OutputFile = outputFile;
 		Moov = MakeBlankMoov(moov);
 
-		var audioSampleEntry = Moov.AudioTrack.Mdia.Minf.Stbl.Stsd.AudioSampleEntry
+		AudioSampleEntry audioSampleEntry = Moov.AudioTrack.Mdia.Minf.Stbl.Stsd.AudioSampleEntry
 			?? throw new InvalidDataException($"Audio track's stsd box does not contain an {nameof(AudioSampleEntry)}");
 
 		ftyp.Save(OutputFile);
@@ -54,7 +55,7 @@ public class Mp4aWriter : IDisposable
 	{
 		ArgumentNullException.ThrowIfNull(ascBytes, nameof(ascBytes));
 
-		var audioSampleEntry = AudioTrackWriter.AudioSampleEntry;
+		AudioSampleEntry audioSampleEntry = AudioTrackWriter.AudioSampleEntry;
 		audioSampleEntry.Header.ChangeAtomName("mp4a");
 
 		if (audioSampleEntry.Esds is EsdsBox esds)
@@ -65,7 +66,7 @@ public class Mp4aWriter : IDisposable
 
 		esds = EsdsBox.CreateEmpty(audioSampleEntry);
 
-		var asc = esds.ES_Descriptor.DecoderConfig.AudioSpecificConfig;
+		AudioSpecificConfig asc = esds.ES_Descriptor.DecoderConfig.AudioSpecificConfig;
 
 		asc.AscBlob = ascBytes;
 		if (asc.ChannelConfiguration > 2)
@@ -184,7 +185,7 @@ public class Mp4aWriter : IDisposable
 
 		uint trackNum = 1;
 		Dictionary<uint, uint> trackRemap = [];
-		foreach (var t in Moov.GetChildren<TrakBox>().OrderBy(t => t.Tkhd.TrackID))
+		foreach (TrakBox? t in Moov.GetChildren<TrakBox>().OrderBy(t => t.Tkhd.TrackID))
 		{
 			trackRemap[t.Tkhd.TrackID] = trackNum;
 			t.Tkhd.TrackID = trackNum++;
@@ -192,9 +193,9 @@ public class Mp4aWriter : IDisposable
 
 		Moov.Mvhd.NextTrackID = trackNum;
 
-		foreach (var track in Moov.GetChildren<TrakBox>().Select(c => c.GetChild<TrefBox>()).OfType<TrefBox>())
+		foreach (TrefBox track in Moov.GetChildren<TrakBox>().Select(c => c.GetChild<TrefBox>()).OfType<TrefBox>())
 		{
-			foreach (var tref in track.References.ToArray())
+			foreach (ITrackReferenceTypeBox tref in track.References.ToArray())
 			{
 				if (tref.Header.Type == "chap")
 				{
@@ -203,9 +204,9 @@ public class Mp4aWriter : IDisposable
 				}
 
 				//Update track id to remapped values
-				foreach (var tid in tref.TrackIds.Order().ToArray())
+				foreach (uint tid in tref.TrackIds.Order().ToArray())
 				{
-					if (!trackRemap.TryGetValue(tid, out var remap))
+					if (!trackRemap.TryGetValue(tid, out uint remap))
 						tref.TrackIds.Remove(tid);
 					else if (remap != tid)
 					{

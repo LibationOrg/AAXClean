@@ -1,11 +1,10 @@
 ﻿using Mpeg4Lib.Util;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
 public class TrunBox : FullBox
 {
-	public override long RenderSize => base.RenderSize + 4 + (data_offset_present ? 4 : 0) + (HasFirstSampleFlags ? 4 : 0) + SampleInfoSize * Samples.Length;
+	public override long RenderSize => base.RenderSize + 4 + (data_offset_present ? 4 : 0) + (HasFirstSampleFlags ? 4 : 0) + (SampleInfoSize * Samples.Length);
 	public int DataOffset { get; }
 	public uint FirstSampleFlags { get; }
 	public SampleInfo[] Samples { get; }

@@ -1,6 +1,4 @@
 using Mpeg4Lib.Util;
-using System.Collections.Generic;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -12,16 +10,16 @@ namespace Mpeg4Lib.Boxes;
 //chapter's samples.
 public class ElstBox : FullBox
 {
-	public override long RenderSize => base.RenderSize + 4 + Entries.Count * (Version == 1 ? 20 : 12);
+	public override long RenderSize => base.RenderSize + 4 + (Entries.Count * (Version == 1 ? 20 : 12));
 
-	public List<EditEntry> Entries { get; } = new List<EditEntry>();
+	public List<EditEntry> Entries { get; } = [];
 
 	public static ElstBox CreateBlank(IBox parent)
 	{
 		int size = 4 + 12 /* empty FullBox size*/;
-		BoxHeader header = new BoxHeader((uint)size, "elst");
+		BoxHeader header = new((uint)size, "elst");
 
-		ElstBox elstBox = new ElstBox([0, 0, 0, 0], header, parent);
+		ElstBox elstBox = new([0, 0, 0, 0], header, parent);
 
 		parent.Children.Add(elstBox);
 		return elstBox;
@@ -34,7 +32,7 @@ public class ElstBox : FullBox
 		: base(file, header, parent)
 	{
 		uint entryCount = file.ReadUInt32BE();
-		Entries = new List<EditEntry>((int)entryCount);
+		Entries = [with((int)entryCount)];
 
 		for (uint i = 0; i < entryCount; i++)
 		{

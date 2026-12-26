@@ -1,5 +1,6 @@
 ﻿using Mpeg4Lib.Util;
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 
@@ -8,15 +9,15 @@ namespace Mpeg4Lib.Collections;
 internal static class CollectionHelper
 {
 	/// <summary>  128 KB buffer for reading sample sizes in batches </summary>
-	const int ReadBufferBytes = 128 * 1024;
+	private const int ReadBufferBytes = 128 * 1024;
 
 	public static PackedIntList<uint> ToPackedList(this Span<uint> list, int capacity = 0)
 	{
 		if (list.Length == 0)
-			return capacity > 0 ? new PackedIntList<uint>(1, capacity) : new PackedIntList<uint>();
+			return capacity > 0 ? new PackedIntList<uint>(1, capacity) : [];
 		uint max = list.Max();
-		int numBits = sizeof(uint) * 8 - BitOperations.LeadingZeroCount(max);
-		var packedList = new PackedIntList<uint>(numBits, capacity > 0 ? capacity : list.Length);
+		int numBits = (sizeof(uint) * 8) - BitOperations.LeadingZeroCount(max);
+		PackedIntList<uint> packedList = new(numBits, capacity > 0 ? capacity : list.Length);
 		packedList.AddRange(list);
 		return packedList;
 	}
@@ -36,11 +37,11 @@ internal static class CollectionHelper
 	{
 		ArgumentOutOfRangeException.ThrowIfNegative(sampleCount, nameof(sampleCount));
 		if (sampleCount == 0)
-			return new PackedIntList<uint>();
+			return [];
 
-		const int batchedReadSize = ReadBufferBytes / sizeof(uint); 
+		const int batchedReadSize = ReadBufferBytes / sizeof(uint);
 #if DEBUG
-		var sw = System.Diagnostics.Stopwatch.StartNew();
+		Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
 		int samplesAdded = 0;
 #endif
 		uint[] uintBuffer = new uint[batchedReadSize];
@@ -83,17 +84,17 @@ internal static class CollectionHelper
 		System.Diagnostics.Debug.WriteLine($"PackedIntList.Add() took {sw.ElapsedMilliseconds} ms for {sampleCount} samples");
 #endif
 		return intList ?? throw new InvalidOperationException("Failed to read sample sizes into PackedIntList");
-	}	
+	}
 
 	public static DeltaIntCollection ReadIntoDeltaIntCollection(this Stream file, int sampleCount)
 	{
 		ArgumentOutOfRangeException.ThrowIfNegative(sampleCount, nameof(sampleCount));
 		if (sampleCount == 0)
-			return new DeltaIntCollection(new PackedIntList<uint>());
+			return new DeltaIntCollection([]);
 
 		const int batchedReadSize = ReadBufferBytes / sizeof(uint);
 #if DEBUG
-		var sw = System.Diagnostics.Stopwatch.StartNew();
+		Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
 		int samplesAdded = 0;
 #endif
 		uint firstSample = file.ReadUInt32BE(), lastAdded = firstSample;
@@ -133,7 +134,7 @@ internal static class CollectionHelper
 			}
 			sampleCount -= readCount;
 #if DEBUG
-			sw.Stop(); 
+			sw.Stop();
 			samplesAdded += readCount;
 			System.Diagnostics.Debug.Assert(intList.Count == samplesAdded, $"PackedIntList.Add() failed to correctly store all sample sizes. Expected {samplesAdded + readCount}, got {intList.Count}");
 			sw.Start();
@@ -143,7 +144,7 @@ internal static class CollectionHelper
 		sw.Stop();
 		System.Diagnostics.Debug.WriteLine($"PackedIntList.Add() took {sw.ElapsedMilliseconds} ms for {sampleCount} samples");
 #endif
-		intList ??= new PackedIntList<uint>();
+		intList ??= [];
 		return new DeltaIntCollection(intList, firstSample, lastAdded);
 	}
 }

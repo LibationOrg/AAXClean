@@ -1,6 +1,4 @@
-﻿using System;
-using System.Security.Cryptography;
-using System.Threading;
+﻿using System.Security.Cryptography;
 
 namespace Mpeg4Lib.Util;
 
@@ -31,7 +29,7 @@ public class AesCbc : IDecryptor
 		if (iv.Length != AES_BLOCK_SIZE)
 			throw new ArgumentException($"{nameof(iv)} must be exactly {AES_BLOCK_SIZE} bytes long.");
 
-		var toDecrypt = source.Length & 0x7ffffff0;
+		int toDecrypt = source.Length & 0x7ffffff0;
 		if (destination.Length < toDecrypt)
 			throw new ArgumentOutOfRangeException(nameof(destination), $"Destination array is not long enough.");
 		if (source.Length > toDecrypt)

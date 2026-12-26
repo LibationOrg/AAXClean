@@ -1,6 +1,4 @@
-﻿using System.IO;
-
-namespace Mpeg4Lib.ID3;
+﻿namespace Mpeg4Lib.ID3;
 
 public class Id3ExtendedHeader : Frame
 {
@@ -8,7 +6,7 @@ public class Id3ExtendedHeader : Frame
 	public override void Render(Stream file) { }
 	public static Id3ExtendedHeader Create(Stream file, Id3Tag parent)
 	{
-		var header = new ExtendedHeader(file, parent.Version);
+		ExtendedHeader header = new(file, parent.Version);
 		return new Id3ExtendedHeader(header, parent);
 	}
 }
@@ -30,7 +28,7 @@ public class ExtendedHeader : Header
 		if (version >= 0x400)
 		{
 			headerSize = UnSyncSafify(ReadUInt32BE(file));
-			var numFlagBytes = file.ReadByte();
+			int numFlagBytes = file.ReadByte();
 			ExtendedFlags = new Flags(ReadBlock(file, numFlagBytes));
 			if (ExtendedFlags[1]) // Tag is an update
 				TagIsUpdate = file.ReadByte() != 0;
@@ -59,7 +57,7 @@ public class ExtendedHeader : Header
 		}
 		if (Version >= 0x400)
 		{
-			var size = 5 + ExtendedFlags.Size;
+			int size = 5 + ExtendedFlags.Size;
 			if (ExtendedFlags[1])
 				size++; //Tag is an update
 			if (ExtendedFlags[2])
@@ -107,5 +105,5 @@ public class ExtendedHeader : Header
 				WriteUInt32BE(stream, CRC32);
 		}
 	}
-	public override string ToString() =>"ExtendedHeader";
+	public override string ToString() => "ExtendedHeader";
 }

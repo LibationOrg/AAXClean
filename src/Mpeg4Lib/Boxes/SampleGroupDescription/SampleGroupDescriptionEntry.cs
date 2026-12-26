@@ -1,6 +1,4 @@
-﻿using System.IO;
-
-namespace Mpeg4Lib.Boxes.SampleGroupDescription;
+﻿namespace Mpeg4Lib.Boxes.SampleGroupDescription;
 
 public abstract class SampleGroupDescriptionEntry
 {

@@ -1,6 +1,4 @@
 ﻿using Mpeg4Lib.Util;
-using System;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -20,7 +18,7 @@ public class SaizBox : FullBox
 		}
 
 		DefaultInfoSampleSize = (byte)file.ReadByte();
-		var sampleCount = file.ReadInt32BE();
+		int sampleCount = file.ReadInt32BE();
 		SampleInfoSizes = DefaultInfoSampleSize == 0 ? file.ReadBlock(sampleCount) : Array.Empty<byte>();
 	}
 	protected override void Render(Stream file)

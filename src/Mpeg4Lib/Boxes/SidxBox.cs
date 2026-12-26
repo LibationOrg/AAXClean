@@ -1,12 +1,10 @@
 ﻿using Mpeg4Lib.Util;
-using System;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
 public class SidxBox : FullBox
 {
-	public override long RenderSize => base.RenderSize + 8 + (Version == 0 ? 8 : 16) + 4 + Segments.Length * 12;
+	public override long RenderSize => base.RenderSize + 8 + (Version == 0 ? 8 : 16) + 4 + (Segments.Length * 12);
 	public uint ReferenceId { get; }
 	public int Timescale { get; }
 
@@ -58,7 +56,7 @@ public class SidxBox : FullBox
 		}
 		file.WriteInt16BE(0);
 		file.WriteInt16BE((short)Segments.Length);
-		foreach (var segment in Segments)
+		foreach (Segment segment in Segments)
 			segment.Save(file);
 	}
 

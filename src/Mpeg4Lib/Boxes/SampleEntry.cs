@@ -1,6 +1,5 @@
 ﻿using Mpeg4Lib.Util;
 using System.Diagnostics;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 

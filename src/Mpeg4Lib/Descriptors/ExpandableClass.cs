@@ -1,7 +1,4 @@
-﻿using System;
-using System.IO;
-
-namespace Mpeg4Lib.Descriptors;
+﻿namespace Mpeg4Lib.Descriptors;
 
 public static class ExpandableClass
 {
@@ -16,7 +13,7 @@ public static class ExpandableClass
 
 		for (int i = size - 1; i > 0; i--)
 		{
-			var b = 0x80 | ((sizeOfInstance >> (7 * i)) & 0x7f);
+			int b = 0x80 | ((sizeOfInstance >> (7 * i)) & 0x7f);
 			file.WriteByte((byte)b);
 		}
 
@@ -28,7 +25,7 @@ public static class ExpandableClass
 		int r = 0;
 		while ((sizeOfInstance >>= 1) != 0)
 			r++;
-		return Math.Max(minimumBytes, r / 7 + 1);
+		return Math.Max(minimumBytes, (r / 7) + 1);
 	}
 
 	public static int DecodeSize(Stream file)

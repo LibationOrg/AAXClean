@@ -1,6 +1,4 @@
-﻿using System.Threading.Tasks;
-
-namespace AAXClean.FrameFilters.Video;
+﻿namespace AAXClean.FrameFilters.Video;
 
 internal class VideoPassthrough : FrameFinalBase<FrameEntry>
 {

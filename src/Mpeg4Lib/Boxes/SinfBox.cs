@@ -1,7 +1,4 @@
-﻿using System.IO;
-using System.Linq;
-
-namespace Mpeg4Lib.Boxes;
+﻿namespace Mpeg4Lib.Boxes;
 
 public class SinfBox : Box
 {

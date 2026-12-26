@@ -1,7 +1,4 @@
 ﻿using Mpeg4Lib.Util;
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Text;
 
 namespace Mpeg4Lib.Boxes;
@@ -22,7 +19,7 @@ public class HdlrBox : FullBox
 		HandlerType = Encoding.UTF8.GetString(file.ReadBlock(4));
 		Reserved = file.ReadBlock(12);
 
-		var readToEnd = file.ReadBlock((int)(endPos - file.Position));
+		byte[] readToEnd = file.ReadBlock((int)(endPos - file.Position));
 
 		for (int i = readToEnd.Length - 1; i >= 0 && readToEnd[i] == 0; i--)
 			NullTerminatorCount++;
@@ -49,7 +46,7 @@ public class HdlrBox : FullBox
 		ArgumentNullException.ThrowIfNull(parent, nameof(parent));
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(reservedData.Length, 12, nameof(reservedData));
 
-		var hdlr = new HdlrBox(type, name, parent);
+		HdlrBox hdlr = new(type, name, parent);
 		Array.Copy(reservedData, 0, hdlr.Reserved, 0, reservedData.Length);
 		parent.Children.Add(hdlr);
 		return hdlr;

@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -16,9 +15,9 @@ public class FreeformTagBox : AppleTagBox
 
 	public static FreeformTagBox Create(AppleListBox? parent, string domain, string tagName, byte[] data, AppleDataType dataType)
 	{
-		BoxHeader header = new BoxHeader(8, "----");
+		BoxHeader header = new(8, "----");
 
-		var tagBox = new FreeformTagBox(header, parent);
+		FreeformTagBox tagBox = new(header, parent);
 		MeanBox.Create(tagBox, domain);
 		NameBox.Create(tagBox, tagName);
 		AppleDataBox.Create(tagBox, data, dataType);

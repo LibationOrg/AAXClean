@@ -1,6 +1,4 @@
-﻿using System.IO;
-
-namespace Mpeg4Lib.ID3;
+﻿namespace Mpeg4Lib.ID3;
 
 internal class EmptyFrame : Frame
 {

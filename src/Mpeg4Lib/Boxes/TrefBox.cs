@@ -1,8 +1,5 @@
 ﻿using Mpeg4Lib.Util;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -17,7 +14,7 @@ public class TrefBox : Box
 	public List<ITrackReferenceTypeBox> References { get; }
 	public TrefBox(Stream file, BoxHeader header, IBox? parent) : base(header, parent)
 	{
-		References = new();
+		References = [];
 		while (RemainingBoxLength(file) > 0)
 			References.Add(new TrackReferenceTypeBox(file, this));
 	}
@@ -29,7 +26,7 @@ public class TrefBox : Box
 
 	public static TrefBox CreatEmpty(IBox parent)
 	{
-		var tref = new TrefBox(parent);
+		TrefBox tref = new(parent);
 		parent.Children.Add(tref);
 		return tref;
 	}
@@ -42,21 +39,21 @@ public class TrefBox : Box
 
 	protected override void Render(Stream file)
 	{
-		foreach (var box in References)
+		foreach (ITrackReferenceTypeBox box in References)
 			box.Save(file);
 	}
 
 	[DebuggerDisplay("{Header.Type,nq}, {TrackIds}")]
 	private class TrackReferenceTypeBox : Box, ITrackReferenceTypeBox
 	{
-		public override long RenderSize => base.RenderSize + sizeof(int) * TrackIds.Count;
+		public override long RenderSize => base.RenderSize + (sizeof(int) * TrackIds.Count);
 		public HashSet<uint> TrackIds { get; set; }
 
 		public TrackReferenceTypeBox(Stream file, IBox? parent)
 			: base(new BoxHeader(file), parent)
 		{
 			var numTraks = (int)RemainingBoxLength(file) / sizeof(int);
-			TrackIds = new(numTraks);
+			TrackIds = [with(numTraks)];
 			for (int i = 0; i < numTraks; i++)
 				TrackIds.Add(file.ReadUInt32BE());
 		}

@@ -1,9 +1,6 @@
 ﻿using Mpeg4Lib.Boxes.SampleGroupDescription;
 using Mpeg4Lib.Util;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -29,14 +26,14 @@ public class SgpdBox : FullBox
 		{
 			DefaultSampleDescriptionIndex = file.ReadUInt32BE();
 		}
-		var entryCount = file.ReadInt32BE();
-		Entries = new List<SampleGroupDescriptionEntry>(entryCount);
+		int entryCount = file.ReadInt32BE();
+		Entries = [with(entryCount)];
 		if (Version == 1)
 		{
 			for (int i = 0; i < entryCount; i++)
 			{
-				var length = DefaultLength == 0 ? file.ReadUInt32BE() : DefaultLength;
-				var entry = SampleGroupDescriptionEntry.TryCreate(GroupingType, file)
+				uint length = DefaultLength == 0 ? file.ReadUInt32BE() : DefaultLength;
+				SampleGroupDescriptionEntry entry = SampleGroupDescriptionEntry.TryCreate(GroupingType, file)
 					?? new UnknownSampleGroupDescriptionEntry(GroupingType, file, checked((int)length));
 				Debug.Assert(entry.RenderSize == length, $"Entry size {entry.RenderSize} does not match expected length {length}.");
 				Entries.Add(entry);
@@ -48,7 +45,7 @@ public class SgpdBox : FullBox
 			//unknown boxes since we may not know how large an unknown entry type should be.
 			long endPos = header.FilePosition + header.TotalBoxSize;
 			int remaining = checked((int)(endPos - file.Position));
-			var entrySize = (remaining - 1) / entryCount + 1;
+			int entrySize = ((remaining - 1) / entryCount) + 1;
 			for (; remaining > 0; remaining -= entrySize)
 			{
 				Entries.Add(new UnknownSampleGroupDescriptionEntry(GroupingType, file, int.Min(entrySize, remaining)));
@@ -84,7 +81,7 @@ public class SgpdBox : FullBox
 		}
 		file.WriteInt32BE(Entries.Count);
 
-		foreach (var entry in Entries)
+		foreach (SampleGroupDescriptionEntry entry in Entries)
 		{
 			if (Version == 1 && DefaultLength == 0)
 			{

@@ -1,10 +1,6 @@
 ﻿using Mpeg4Lib.Util;
-using System;
 using System.Buffers.Binary;
 using System.Collections;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace Mpeg4Lib.Collections;
@@ -26,7 +22,7 @@ public class ChunkOffsetList : IList<long>
 	}
 	private ChunkOffsetList(int capacity)
 	{
-		chunkOffsets32 = new List<uint>(capacity);
+		chunkOffsets32 = [with(capacity)];
 	}
 
 	public void Clear()
@@ -95,7 +91,7 @@ public class ChunkOffsetList : IList<long>
 					}
 
 					CollectionsMarshal.SetCount(chunkOffsets32, index);
-					chunkOffsets64 ??= new List<long>(longs.Length);
+					chunkOffsets64 ??= [with(longs.Length)];
 					chunkOffsets64.InsertRange(0, longs);
 				}
 				else
@@ -122,7 +118,7 @@ public class ChunkOffsetList : IList<long>
 	/// </summary>
 	public static ChunkOffsetList Read32(Stream file, uint entryCount)
 	{
-		ChunkOffsetList list = new((int)entryCount);
+		ChunkOffsetList list = [with((int)entryCount)];
 		CollectionsMarshal.SetCount(list.chunkOffsets32, (int)entryCount);
 		Span<uint> span = CollectionsMarshal.AsSpan(list.chunkOffsets32);
 		file.ReadExactly(MemoryMarshal.AsBytes(span));
@@ -145,7 +141,7 @@ public class ChunkOffsetList : IList<long>
 				if (list.chunkOffsets64 is null)
 				{
 					int count = list.chunkOffsets32.Count - i;
-					list.chunkOffsets64 = new List<long>(count);
+					list.chunkOffsets64 = [with(count)];
 				}
 				chunkOffset += 1L << 32;
 				list.chunkOffsets32.RemoveAt(i--);
@@ -158,7 +154,7 @@ public class ChunkOffsetList : IList<long>
 		return list;
 	}
 
-	public unsafe static ChunkOffsetList Read64(Stream file, uint entryCount)
+	public static unsafe ChunkOffsetList Read64(Stream file, uint entryCount)
 	{
 		nint pLongs = Marshal.AllocHGlobal(sizeof(long) * (nint)entryCount);
 		try
@@ -173,7 +169,7 @@ public class ChunkOffsetList : IList<long>
 
 			int _32BitCount = FindLast32bit(longsSpan) + 1;
 
-			ChunkOffsetList list = new(_32BitCount);
+			ChunkOffsetList list = [with(_32BitCount)];
 			CollectionsMarshal.SetCount(list.chunkOffsets32, _32BitCount);
 			Span<uint> span = CollectionsMarshal.AsSpan(list.chunkOffsets32);
 			for (int i = 0; i < _32BitCount; i++)
@@ -181,7 +177,7 @@ public class ChunkOffsetList : IList<long>
 				span[i] = (uint)longsSpan[i];
 			}
 			Span<long> remainder = longsSpan[_32BitCount..];
-			list.chunkOffsets64 = new List<long>(remainder.Length);
+			list.chunkOffsets64 = [with(remainder.Length)];
 			CollectionsMarshal.SetCount(list.chunkOffsets64, remainder.Length);
 			Span<long> span64 = CollectionsMarshal.AsSpan(list.chunkOffsets64);
 			remainder.CopyTo(span64);
@@ -193,14 +189,14 @@ public class ChunkOffsetList : IList<long>
 		}
 	}
 
-	static int FindLast32bit(ReadOnlySpan<long> longsSpan)
+	private static int FindLast32bit(ReadOnlySpan<long> longsSpan)
 	{
 		int l = 0;
 		int r = longsSpan.Length - 1;
 
 		while (l <= r)
 		{
-			int mid = l + (r - l) / 2;
+			int mid = l + ((r - l) / 2);
 			long midValue = longsSpan[mid];
 			if (midValue > uint.MaxValue)
 			{
@@ -297,7 +293,7 @@ public class ChunkOffsetList : IList<long>
 	{
 		if (offset > uint.MaxValue)
 		{
-			chunkOffsets64 ??= new List<long>();
+			chunkOffsets64 ??= [];
 			chunkOffsets64.Add(offset);
 		}
 		else

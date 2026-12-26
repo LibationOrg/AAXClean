@@ -1,22 +1,20 @@
 ﻿using Mpeg4Lib.Collections;
 using Mpeg4Lib.Util;
-using System;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
 internal class StcoBox : FullBox, IChunkOffsets
 {
-	public override long RenderSize => base.RenderSize + 4 + ChunkOffsets.Count * 4;
+	public override long RenderSize => base.RenderSize + 4 + (ChunkOffsets.Count * 4);
 	public uint EntryCount => (uint)ChunkOffsets.Count;
 	public ChunkOffsetList ChunkOffsets { get; }
 
 	internal static StcoBox CreateBlank(IBox parent, ChunkOffsetList chunkOffsets)
 	{
 		int size = 4 + 12 /* empty Box size*/;
-		BoxHeader header = new BoxHeader((uint)size, "stco");
+		BoxHeader header = new((uint)size, "stco");
 		chunkOffsets.Sort();
-		StcoBox stcoBox = new StcoBox(chunkOffsets, [0, 0, 0, 0], header, parent);
+		StcoBox stcoBox = new(chunkOffsets, [0, 0, 0, 0], header, parent);
 		parent.Children.Add(stcoBox);
 		return stcoBox;
 	}

@@ -1,5 +1,4 @@
 using Mpeg4Lib.Util;
-using System;
 
 namespace AAXClean.FrameFilters.Audio;
 
@@ -10,10 +9,10 @@ internal class AacValidateFilter(bool audioIsUsac = false, IDecryptor? decryptor
 
 	public override FrameEntry PerformFiltering(FrameEntry input)
 	{
-		var frameData = input.FrameData.Span;
+		Span<byte> frameData = input.FrameData.Span;
 		if (decryptor is not null)
 		{
-			var iv = input.ExtraData as byte[];
+			byte[]? iv = input.ExtraData as byte[];
 			decryptor.Decrypt(iv, frameData, frameData);
 		}
 
@@ -36,7 +35,7 @@ internal class AacValidateFilter(bool audioIsUsac = false, IDecryptor? decryptor
 	//http://man.hubwiz.com/docset/FFmpeg.docset/Contents/Resources/Documents/api/intreadwrite_8h_source.html
 	private static ushort AV_RB16(ReadOnlySpan<byte> frame)
 	{
-		return (ushort)(frame[0] << 8 | frame[1]);
+		return (ushort)((frame[0] << 8) | frame[1]);
 	}
 
 	protected override void Dispose(bool disposing)

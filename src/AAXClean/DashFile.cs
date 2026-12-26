@@ -3,10 +3,7 @@ using AAXClean.FrameFilters;
 using AAXClean.FrameFilters.Audio;
 using Mpeg4Lib.Boxes;
 using Mpeg4Lib.Util;
-using System;
 using System.Buffers;
-using System.IO;
-using System.Linq;
 
 namespace AAXClean;
 
@@ -33,9 +30,9 @@ public class DashFile : Mp4File
 		}
 		else
 		{
-			var totalSize = Sidx.Segments.Sum(s => (long)s.ReferenceSize) * 8;
-			var totalDuration = Sidx.Segments.Sum(s => (long)s.SubsegmentDuration);
-			var bitRate = totalSize * Sidx.Timescale / totalDuration;
+			long totalSize = Sidx.Segments.Sum(s => (long)s.ReferenceSize) * 8;
+			long totalDuration = Sidx.Segments.Sum(s => s.SubsegmentDuration);
+			long bitRate = totalSize * Sidx.Timescale / totalDuration;
 			return (uint)bitRate;
 		}
 	}
@@ -50,7 +47,7 @@ public class DashFile : Mp4File
 
 		FirstMoof = TopLevelBoxes.OfType<MoofBox>().Single();
 
-		var audioSampleEntry = Moov.AudioTrack.Mdia.Minf.Stbl.Stsd.AudioSampleEntry
+		AudioSampleEntry audioSampleEntry = Moov.AudioTrack.Mdia.Minf.Stbl.Stsd.AudioSampleEntry
 			?? throw new InvalidDataException($"The audio track doesn't contain an {nameof(AudioSampleEntry)}");
 
 		if (audioSampleEntry.GetChild<SinfBox>() is { } sinf)
@@ -65,10 +62,10 @@ public class DashFile : Mp4File
 			audioSampleEntry.Header.ChangeAtomName(sinf.OriginalFormat.DataFormat);
 		}
 
-		foreach (var pssh in Moov.GetChildren<PsshBox>().ToArray())
+		foreach (PsshBox? pssh in Moov.GetChildren<PsshBox>().ToArray())
 			Moov.Children.Remove(pssh);
 
-		foreach (var udta in Moov.GetChildren<UdtaBox>().Where(u => u.GetChild<MetaBox>() is null).ToArray())
+		foreach (UdtaBox? udta in Moov.GetChildren<UdtaBox>().Where(u => u.GetChild<MetaBox>() is null).ToArray())
 			Moov.Children.Remove(udta);
 
 		if (AudioSampleEntry.Dec3 is not null || AudioSampleEntry.Dac4 is not null)

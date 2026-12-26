@@ -8,8 +8,8 @@ internal class TextTrackWriter : IDisposable
 	public TrakBox TextTrack { get; }
 
 	private PackedIntList<uint> TextSampleSizes { get; } = new(16, 50);
-	private List<string> ChapterTitles { get; } = new();
-	private ChunkOffsetList TextChunks { get; } = new();
+	private List<string> ChapterTitles { get; } = [];
+	private ChunkOffsetList TextChunks { get; } = [];
 	private SttsBox Stts { get; }
 	private StblBox Stbl { get; }
 	public TextTrackWriter(TrakBox textTrack, uint timescale)
@@ -49,7 +49,7 @@ internal class TextTrackWriter : IDisposable
 		if (chapterNames is null) return;
 
 		chapterNames.Children.Clear();
-		foreach (var title in ChapterTitles)
+		foreach (string title in ChapterTitles)
 		{
 			chapterNames.AddTag("©nam", title);
 			chapterNames.AddTag("©cmt", title);

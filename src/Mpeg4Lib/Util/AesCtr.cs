@@ -1,10 +1,8 @@
-﻿using System;
-using System.Diagnostics.CodeAnalysis;
+﻿using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
 using System.Security.Cryptography;
-using System.Threading;
 
 namespace Mpeg4Lib.Util;
 
@@ -42,9 +40,9 @@ public class AesCtr : IDecryptor
 
 	private static void Xor16_Managed(byte[] encryptedCounter, ReadOnlySpan<byte> source, Span<byte> destination)
 	{
-		var ec = MemoryMarshal.Cast<byte, uint>(encryptedCounter);
-		var src = MemoryMarshal.Cast<byte, uint>(source);
-		var dst = MemoryMarshal.Cast<byte, uint>(destination);
+		Span<uint> ec = MemoryMarshal.Cast<byte, uint>(encryptedCounter);
+		ReadOnlySpan<uint> src = MemoryMarshal.Cast<byte, uint>(source);
+		Span<uint> dst = MemoryMarshal.Cast<byte, uint>(destination);
 		for (int i = 0; i < 4; i++)
 			dst[i] = ec[i] ^ src[i];
 	}

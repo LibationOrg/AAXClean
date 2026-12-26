@@ -1,6 +1,4 @@
-﻿using System.IO;
-
-namespace Mpeg4Lib.Boxes.SampleGroupDescription;
+﻿namespace Mpeg4Lib.Boxes.SampleGroupDescription;
 
 /// <summary>
 /// ISO/IEC 14496-12 § 10.5
@@ -11,13 +9,13 @@ internal class TemporalLevelEntry : SampleGroupDescriptionEntry
 	public bool LevelIndependentlyDecodable { get; set; }
 	public TemporalLevelEntry(Stream file) : base("tele")
 	{
-		var value = file.ReadByte();
+		int value = file.ReadByte();
 		LevelIndependentlyDecodable = (value & 0x80) != 0;
 	}
 
 	public override void Save(Stream file)
 	{
-		var value = LevelIndependentlyDecodable ? 0x80 : 0;
+		int value = LevelIndependentlyDecodable ? 0x80 : 0;
 		file.WriteByte((byte)value);
 	}
 }

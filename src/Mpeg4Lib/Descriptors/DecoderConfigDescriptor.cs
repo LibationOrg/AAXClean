@@ -1,5 +1,4 @@
 ﻿using Mpeg4Lib.Util;
-using System.IO;
 
 namespace Mpeg4Lib.Descriptors;
 
@@ -33,8 +32,8 @@ public class DecoderConfigDescriptor : BaseDescriptor
 
 	public static DecoderConfigDescriptor CreateAudio()
 	{
-		var descriptor = new DecoderConfigDescriptor(0x40, [0x15, 0x00, 0x00, 0x00]);
-		var asc = AudioSpecificConfig.CreateEmpty();
+		DecoderConfigDescriptor descriptor = new(0x40, [0x15, 0x00, 0x00, 0x00]);
+		AudioSpecificConfig asc = AudioSpecificConfig.CreateEmpty();
 		descriptor.Children.Add(asc);
 		return descriptor;
 	}

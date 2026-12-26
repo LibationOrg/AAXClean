@@ -37,11 +37,11 @@ public class OrderedEnumerableSet<TItem> where TItem : struct, IComparable<TItem
 	{
 		if (LastCheckedItem.HasValue && item.CompareTo(LastCheckedItem.Value) < 0)
 			throw new InvalidOperationException($"Sample index {item} is less than the last checked sample index {LastCheckedItem}. Sample indices must be checked in ascending order.");
-		
+
 		LastCheckedItem = item;
 		do
 		{
-			var currentCompare = item.CompareTo(CurrentItem);
+			int currentCompare = item.CompareTo(CurrentItem);
 			if (currentCompare == 0)
 				return true;
 			if (currentCompare < 0 || (currentCompare > 0 && item.CompareTo(NextItem) < 0))

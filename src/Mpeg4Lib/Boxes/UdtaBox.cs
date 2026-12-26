@@ -1,6 +1,4 @@
-﻿using System.IO;
-
-namespace Mpeg4Lib.Boxes;
+﻿namespace Mpeg4Lib.Boxes;
 
 public class UdtaBox : Box
 {
@@ -13,7 +11,7 @@ public class UdtaBox : Box
 
 	public static UdtaBox CreateEmpty(IBox parent)
 	{
-		var udata = new UdtaBox(parent);
+		UdtaBox udata = new(parent);
 		parent.Children.Add(udata);
 		return udata;
 	}

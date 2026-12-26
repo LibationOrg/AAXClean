@@ -1,5 +1,4 @@
 ﻿using Mpeg4Lib.Chunks;
-using System;
 
 namespace AAXClean.FrameFilters;
 

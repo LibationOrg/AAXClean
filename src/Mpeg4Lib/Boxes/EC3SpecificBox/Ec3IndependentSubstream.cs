@@ -1,5 +1,4 @@
 ﻿using Mpeg4Lib.Collections;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes.EC3SpecificBox;
 
@@ -59,7 +58,7 @@ public class Ec3IndependentSubstream
 		acmod = (AudioCodingMode)reader.Read(3);
 		lfeon = reader.Read(1) > 0;
 		reader.Position += 3;
-		var num_dep_sub = reader.Read(4);
+		uint num_dep_sub = reader.Read(4);
 
 		if (num_dep_sub > 0)
 			chan_loc = (ChannelLocation)reader.Read(9);

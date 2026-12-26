@@ -2,8 +2,6 @@
 using Mpeg4Lib.Collections;
 using Mpeg4Lib.Util;
 using System.Diagnostics;
-using System.IO;
-using System.Linq;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -38,10 +36,10 @@ public class Dec3Box : Box
 	public Dec3Box(Stream file, BoxHeader header, IBox? parent) : base(header, parent)
 	{
 		Ec3Data = file.ReadBlock((int)(header.TotalBoxSize - header.HeaderSize));
-		var reader = new BitReader(Ec3Data);
+		BitReader reader = new(Ec3Data);
 
 		AverageBitrate = reader.Read(13) * 1024;
-		var num_ind_sub = reader.Read(3);
+		uint num_ind_sub = reader.Read(3);
 		Debug.Assert(num_ind_sub == 0);
 
 		IndependentSubstream = new Ec3IndependentSubstream[num_ind_sub + 1];

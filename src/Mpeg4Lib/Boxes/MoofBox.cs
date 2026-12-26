@@ -1,6 +1,4 @@
-﻿using System.IO;
-
-namespace Mpeg4Lib.Boxes;
+﻿namespace Mpeg4Lib.Boxes;
 
 public class MoofBox : Box
 {

@@ -1,7 +1,4 @@
-﻿using System.IO;
-using System.Linq;
-
-namespace Mpeg4Lib.ID3;
+﻿namespace Mpeg4Lib.ID3;
 
 public class Id3Tag : Frame
 {
@@ -11,7 +8,7 @@ public class Id3Tag : Frame
 
 	private Id3Tag(Stream file, Id3Header header) : base(header, null!)
 	{
-		var endPosition = file.Position + Header.Size;
+		long endPosition = file.Position + Header.Size;
 		Id3Header = header;
 		if (Id3Header.Flags[1])
 			Children.Add(Id3ExtendedHeader.Create(file, this));
@@ -26,7 +23,7 @@ public class Id3Tag : Frame
 
 	public static Id3Tag? Create(Stream file)
 	{
-		var id3Header = Id3Header.Create(file);
+		Id3Header? id3Header = Id3Header.Create(file);
 		if (id3Header is null || id3Header.Version is not (0x200 or 0x300 or 0x400))
 			return null;
 

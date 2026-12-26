@@ -1,7 +1,5 @@
 ﻿using Mpeg4Lib.Boxes;
-using System;
 using System.Buffers.Binary;
-using System.IO;
 
 namespace Mpeg4Lib;
 
@@ -91,7 +89,7 @@ public class MetadataItems
 
 	public static MetadataItems? FromFile(string mp4File)
 	{
-		using var file = File.Open(mp4File, FileMode.Open, FileAccess.Read, FileShare.Read);
+		using FileStream file = File.Open(mp4File, FileMode.Open, FileAccess.Read, FileShare.Read);
 
 		BoxHeader header;
 		do

@@ -1,9 +1,6 @@
 ﻿using Mpeg4Lib.Boxes;
-using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq;
 
 namespace Mpeg4Lib.Chunks;
 
@@ -22,7 +19,7 @@ public static class EnumerableExtensions
 		ArgumentNullException.ThrowIfNull(selector, nameof(selector));
 		ArgumentNullException.ThrowIfNull(keySelector, nameof(keySelector));
 
-		var comparer = Comparer<TResult>.Create((x, y) => keySelector(x).CompareTo(keySelector(y)));
+		Comparer<TResult> comparer = Comparer<TResult>.Create((x, y) => keySelector(x).CompareTo(keySelector(y)));
 		return new InterleavedIterator<TResult>(source.Select(s => selector(s)).ToArray(), comparer);
 	}
 
@@ -45,7 +42,7 @@ public static class EnumerableExtensions
 				.Select(e => e.MoveNext() ? e : null)
 				.ToArray();
 
-			while (GetNextValue(enumerators, out var currentIndex, out var currentEnumerator))
+			while (GetNextValue(enumerators, out int currentIndex, out var currentEnumerator))
 			{
 				yield return currentEnumerator.Current;
 				if (!currentEnumerator.MoveNext())

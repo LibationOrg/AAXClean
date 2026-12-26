@@ -1,13 +1,12 @@
-﻿using System;
-using System.Buffers.Binary;
+﻿using System.Buffers.Binary;
 
 namespace Mpeg4Lib;
 
 public interface IAppleData<TData> where TData : IAppleData<TData>
 {
-	public static abstract int SizeInBytes { get; }
-	public static abstract TData Create(ReadOnlySpan<byte> source);
-	public void Write(Span<byte> destination);
+	static abstract int SizeInBytes { get; }
+	static abstract TData Create(ReadOnlySpan<byte> source);
+	void Write(Span<byte> destination);
 }
 
 public record TrackNumber(ushort Track, ushort TotalTracks) : IAppleData<TrackNumber>

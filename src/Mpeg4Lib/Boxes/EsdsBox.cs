@@ -1,5 +1,4 @@
 ﻿using Mpeg4Lib.Descriptors;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -12,7 +11,7 @@ public class EsdsBox : FullBox
 
 	public EsdsBox(Stream file, BoxHeader header, IBox? parent) : base(file, header, parent)
 	{
-		var descroptor = DescriptorFactory.CreateDescriptor(file);
+		BaseDescriptor descroptor = DescriptorFactory.CreateDescriptor(file);
 		ES_Descriptor = descroptor as ES_Descriptor ?? throw new InvalidDataException($"{descroptor.GetType()} is not an {nameof(ES_Descriptor)}");
 	}
 
@@ -24,7 +23,7 @@ public class EsdsBox : FullBox
 
 	public static EsdsBox CreateEmpty(IBox parent)
 	{
-		var esds = new EsdsBox(ES_Descriptor.CreateAudio(), parent);
+		EsdsBox esds = new(ES_Descriptor.CreateAudio(), parent);
 		parent.Children.Add(esds);
 		return esds;
 	}

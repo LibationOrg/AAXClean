@@ -1,5 +1,4 @@
-﻿using System.IO;
-using System.Text;
+﻿using System.Text;
 
 namespace Mpeg4Lib.ID3;
 
@@ -17,7 +16,7 @@ public class TEXTFrame : Frame
 
 	public static TEXTFrame Create(Frame parent, string frameId, string text)
 	{
-		var tit2 = new TEXTFrame(new FrameHeader(frameId, 0, parent.Version), parent)
+		TEXTFrame tit2 = new(new FrameHeader(frameId, 0, parent.Version), parent)
 		{
 			Text = text
 		};

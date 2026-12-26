@@ -1,7 +1,5 @@
 ﻿using Mpeg4Lib.Collections;
 using Mpeg4Lib.Util;
-using System;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -26,9 +24,11 @@ public class MdhdBox : HeaderBox
 
 	public MdhdBox(Stream file, BoxHeader header, IBox? parent) : base(file, header, parent)
 	{
-		var blob = file.ReadBlock(4);
-		var reader = new BitReader(blob);
-		reader.Position = 1;
+		byte[] blob = file.ReadBlock(4);
+		BitReader reader = new(blob)
+		{
+			Position = 1
+		};
 
 		char c1 = (char)(reader.Read(5) + 0x60);
 		char c2 = (char)(reader.Read(5) + 0x60);
@@ -38,7 +38,7 @@ public class MdhdBox : HeaderBox
 	protected override void Render(Stream file)
 	{
 		base.Render(file);
-		var writer = new BitWriter();
+		BitWriter writer = new();
 		writer.Write(0, 1);
 		writer.Write((uint)Language[0] - 0x60, 5);
 		writer.Write((uint)Language[1] - 0x60, 5);

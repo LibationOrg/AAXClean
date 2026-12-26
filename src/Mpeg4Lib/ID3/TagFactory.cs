@@ -1,13 +1,11 @@
-﻿using System.IO;
-
-namespace Mpeg4Lib.ID3;
+﻿namespace Mpeg4Lib.ID3;
 
 internal class TagFactory
 {
 	public static Frame CreateTag(Stream file, Frame parent, out int lengthRead)
 	{
-		var startPos = file.Position;
-		var frameHeader = FrameHeader.Create(file, parent.Version);
+		long startPos = file.Position;
+		FrameHeader frameHeader = FrameHeader.Create(file, parent.Version);
 		var frame = CreateTagInternal(frameHeader, file, parent);
 		lengthRead = (int)(file.Position - startPos);
 		return frame;

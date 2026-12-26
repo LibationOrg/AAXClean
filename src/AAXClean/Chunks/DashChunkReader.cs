@@ -1,10 +1,6 @@
 ﻿using AAXClean.FrameFilters;
 using Mpeg4Lib.Boxes;
 using Mpeg4Lib.Chunks;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 
 namespace AAXClean.Chunks;
 
@@ -20,7 +16,7 @@ internal class DashChunkReader : ChunkReader
 
 	protected override FrameEntry CreateFrameEntry(ChunkEntry chunk, int frameInChunk, uint frameDelta, long startSample, Memory<byte> frameData)
 	{
-		var entry = base.CreateFrameEntry(chunk, frameInChunk, frameDelta, startSample, frameData);
+		FrameEntry entry = base.CreateFrameEntry(chunk, frameInChunk, frameDelta, startSample, frameData);
 		entry.ExtraData
 			= chunk.ExtraData is not object[] frameExtras ? chunk.ExtraData
 			: frameInChunk < frameExtras.Length ? frameExtras[frameInChunk]
@@ -39,7 +35,7 @@ internal class DashChunkReader : ChunkReader
 	protected override IEnumerable<ChunkEntry> EnumerateChunks()
 	{
 		//Currently support only a single DASH track
-		var singleTrack = TrackEntries.Values.Single();
+		TrackEntry singleTrack = TrackEntries.Values.Single();
 
 		long minimumSample = (long)(StartTime.TotalSeconds * singleTrack.Timescale);
 		long maximumSample = (long)(EndTime.TotalSeconds * singleTrack.Timescale);

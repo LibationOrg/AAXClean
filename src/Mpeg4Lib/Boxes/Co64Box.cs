@@ -1,22 +1,20 @@
 ﻿using Mpeg4Lib.Collections;
 using Mpeg4Lib.Util;
-using System;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
 internal class Co64Box : FullBox, IChunkOffsets
 {
-	public override long RenderSize => base.RenderSize + 4 + ChunkOffsets.Count * 8;
+	public override long RenderSize => base.RenderSize + 4 + (ChunkOffsets.Count * 8);
 	public uint EntryCount => (uint)ChunkOffsets.Count;
 	public ChunkOffsetList ChunkOffsets { get; }
 
 	internal static Co64Box CreateBlank(IBox parent, ChunkOffsetList chunkOffsets)
 	{
 		int size = 4 + 12 /* empty Box size*/;
-		BoxHeader header = new BoxHeader((uint)size, "co64");
+		BoxHeader header = new((uint)size, "co64");
 		chunkOffsets.Sort();
-		Co64Box co64Box = new Co64Box(chunkOffsets, [0, 0, 0, 0], header, parent);
+		Co64Box co64Box = new(chunkOffsets, [0, 0, 0, 0], header, parent);
 		parent.Children.Add(co64Box);
 		return co64Box;
 	}

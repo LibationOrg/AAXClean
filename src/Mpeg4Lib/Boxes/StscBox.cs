@@ -1,9 +1,6 @@
 ﻿using Mpeg4Lib.Util;
-using System;
 using System.Buffers.Binary;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.Runtime.InteropServices;
 
 namespace Mpeg4Lib.Boxes;
@@ -17,16 +14,16 @@ public readonly record struct ChunkFrames
 
 public class StscBox : FullBox
 {
-	public override long RenderSize => base.RenderSize + 4 + EntryCount * 3 * 4;
+	public override long RenderSize => base.RenderSize + 4 + (EntryCount * 3 * 4);
 	public int EntryCount => Samples.Count;
 	public List<StscChunkEntry> Samples { get; }
 
 	public static StscBox CreateBlank(IBox parent)
 	{
 		int size = 4 + 12 /* empty Box size*/;
-		BoxHeader header = new BoxHeader((uint)size, "stsc");
+		BoxHeader header = new((uint)size, "stsc");
 
-		StscBox stscBox = new StscBox([0, 0, 0, 0], header, parent);
+		StscBox stscBox = new([0, 0, 0, 0], header, parent);
 
 		parent.Children.Add(stscBox);
 		return stscBox;
@@ -47,9 +44,9 @@ public class StscBox : FullBox
 	public StscBox(Stream file, BoxHeader header, IBox? parent)
 		: base(file, header, parent)
 	{
-		var entryCount = file.ReadUInt32BE();
+		uint entryCount = file.ReadUInt32BE();
 		Debug.Assert(entryCount <= int.MaxValue);
-		Samples = new List<StscChunkEntry>((int)entryCount);
+		Samples = [with((int)entryCount)];
 		CollectionsMarshal.SetCount(Samples, (int)entryCount);
 		Span<StscChunkEntry> samples = CollectionsMarshal.AsSpan(Samples);
 
@@ -57,7 +54,7 @@ public class StscBox : FullBox
 		if (BitConverter.IsLittleEndian)
 		{
 			Span<uint> uints = MemoryMarshal.Cast<StscChunkEntry, uint>(samples);
-			BinaryPrimitives.ReverseEndianness(uints, uints);	
+			BinaryPrimitives.ReverseEndianness(uints, uints);
 		}
 	}
 

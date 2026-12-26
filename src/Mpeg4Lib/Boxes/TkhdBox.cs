@@ -1,11 +1,10 @@
 ﻿using Mpeg4Lib.Util;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
 public class TkhdBox : HeaderBox
 {
-	public override long RenderSize => base.RenderSize + 2 * 4 + 8 + 4 * 2 + Matrix.Length + 2 * 4;
+	public override long RenderSize => base.RenderSize + (2 * 4) + 8 + (4 * 2) + Matrix.Length + (2 * 4);
 	public uint TrackID { get; set; }
 	public short Layer { get; }
 	public short AlternateGroup { get; set; }

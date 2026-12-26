@@ -1,5 +1,4 @@
 ﻿using Mpeg4Lib.Util;
-using System.IO;
 
 namespace Mpeg4Lib.Boxes;
 
@@ -19,8 +18,8 @@ public class BtrtBox : Box
 
 	public static BtrtBox Create(uint bufferSizeDB, uint maxBitrate, uint avgBitrate, Box parent)
 	{
-		BoxHeader header = new BoxHeader(20, "btrt");
-		BtrtBox btrt = new BtrtBox(bufferSizeDB, maxBitrate, avgBitrate, header, parent);
+		BoxHeader header = new(20, "btrt");
+		BtrtBox btrt = new(bufferSizeDB, maxBitrate, avgBitrate, header, parent);
 		parent.Children.Add(btrt);
 		return btrt;
 	}

@@ -1,5 +1,4 @@
 ﻿using Mpeg4Lib.Util;
-using System.IO;
 
 namespace Mpeg4Lib.Descriptors;
 
@@ -21,7 +20,7 @@ internal class SLConfigDescriptor : BaseDescriptor
 	}
 
 	public static SLConfigDescriptor CreateMp4()
-		=> new SLConfigDescriptor(2, []);
+		=> new(2, []);
 
 	public override void Render(Stream file)
 	{

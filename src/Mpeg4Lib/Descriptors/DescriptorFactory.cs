@@ -1,13 +1,11 @@
-﻿using System.IO;
-
-namespace Mpeg4Lib.Descriptors;
+﻿namespace Mpeg4Lib.Descriptors;
 
 public static class DescriptorFactory
 {
 	public static BaseDescriptor CreateDescriptor(Stream file)
 	{
 
-		var header = new DescriptorHeader(file);
+		DescriptorHeader header = new(file);
 
 		return header.TagID switch
 		{

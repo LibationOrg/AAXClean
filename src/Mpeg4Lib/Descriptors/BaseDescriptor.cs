@@ -1,14 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-
-namespace Mpeg4Lib.Descriptors;
+﻿namespace Mpeg4Lib.Descriptors;
 
 public abstract class BaseDescriptor
 {
 	public DescriptorHeader Header { get; }
-	public List<BaseDescriptor> Children { get; } = new List<BaseDescriptor>();
+	public List<BaseDescriptor> Children { get; } = [];
 
 	public uint RenderSize => 1 + (uint)Header.GetEncodedSizeLength(InternalSize) + (uint)InternalSize;
 	public virtual int InternalSize => (int)Children.Sum(c => c.RenderSize);

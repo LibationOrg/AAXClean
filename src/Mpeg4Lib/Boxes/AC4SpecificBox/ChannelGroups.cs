@@ -1,12 +1,4 @@
-﻿using Mpeg4Lib.Util;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Channels;
-using System.Threading.Tasks;
-
-namespace Mpeg4Lib.Boxes.AC4SpecificBox;
+﻿namespace Mpeg4Lib.Boxes.AC4SpecificBox;
 
 /// <summary>
 /// ETSI TS 103 190-2 E.10.14 presentation_channel_mask_v1

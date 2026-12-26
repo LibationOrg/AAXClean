@@ -1,6 +1,4 @@
-﻿using System.IO;
-
-namespace Mpeg4Lib.Boxes.EC3SpecificBox;
+﻿namespace Mpeg4Lib.Boxes.EC3SpecificBox;
 
 public static class Ec3Extensions
 {

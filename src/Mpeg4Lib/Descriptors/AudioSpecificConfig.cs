@@ -1,7 +1,5 @@
 ﻿using Mpeg4Lib.Collections;
 using Mpeg4Lib.Util;
-using System;
-using System.IO;
 
 namespace Mpeg4Lib.Descriptors;
 
@@ -45,7 +43,7 @@ public class AudioSpecificConfig : BaseDescriptor, IASC
 	private BitReader bitReader;
 	public AudioSpecificConfig(Stream file, DescriptorHeader header) : base(file, header)
 	{
-		var ascBlob = file.ReadBlock(Header.TotalBoxSize - Header.HeaderSize);
+		byte[] ascBlob = file.ReadBlock(Header.TotalBoxSize - Header.HeaderSize);
 		bitReader = LoadAscBlob(this, ascBlob);
 		ascBlobLength = ascBlob.Length;
 	}
@@ -64,14 +62,14 @@ public class AudioSpecificConfig : BaseDescriptor, IASC
 
 	public static IASC Parse(byte[] ascBlob)
 	{
-		var internalAsc = new InternalAudioSpecificConfig();
+		InternalAudioSpecificConfig internalAsc = new();
 		LoadAscBlob(internalAsc, ascBlob);
 		return internalAsc;
 	}
 
 	private static BitReader LoadAscBlob(IASC asc, byte[] ascBlob)
 	{
-		var bitReader = new BitReader(ascBlob);
+		BitReader bitReader = new(ascBlob);
 		asc.AudioObjectType = (int)bitReader.Read(5);
 		if (asc.AudioObjectType == AOT_ESCAPE)
 			asc.AudioObjectType = (int)bitReader.Read(6) + 32;
@@ -79,7 +77,7 @@ public class AudioSpecificConfig : BaseDescriptor, IASC
 		if (Array.IndexOf(SupportedObjectTypes, (byte)asc.AudioObjectType) < 0)
 			throw new NotSupportedException($"{nameof(AudioObjectType)} of {asc.AudioObjectType} is unsupported");
 
-		var samplingFrequencyIndex = bitReader.Read(4);
+		uint samplingFrequencyIndex = bitReader.Read(4);
 		asc.SamplingFrequency = samplingFrequencyIndex <= 12
 			? ASC_SampleRates[samplingFrequencyIndex]
 			: throw new NotSupportedException($"Sampling frequency index of {samplingFrequencyIndex} is not supported.");
@@ -100,14 +98,14 @@ public class AudioSpecificConfig : BaseDescriptor, IASC
 		ArgumentOutOfRangeException.ThrowIfLessThan(AudioObjectType, 0, nameof(AudioObjectType));
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(AudioObjectType, 32 + 63, nameof(AudioObjectType));
 
-		var sampleIndex = Array.IndexOf(ASC_SampleRates, SamplingFrequency);
+		int sampleIndex = Array.IndexOf(ASC_SampleRates, SamplingFrequency);
 		if (sampleIndex < 0)
 			throw new ArgumentException($"Unsupported SamplingFrequency of {SamplingFrequency}. Supported values are [{string.Join(", ", SamplingFrequency)}]", nameof(SamplingFrequency));
 
 		ArgumentOutOfRangeException.ThrowIfLessThan(ChannelConfiguration, 1, nameof(ChannelConfiguration));
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(ChannelConfiguration, 7, nameof(ChannelConfiguration));
 
-		var writer = new BitWriter();
+		BitWriter writer = new();
 		if (AudioObjectType < AOT_ESCAPE)
 			writer.Write((uint)AudioObjectType, 5);
 		else
@@ -122,7 +120,7 @@ public class AudioSpecificConfig : BaseDescriptor, IASC
 		writer.Write(DependsOnCoreCoder ? 1u : 0, 1);
 
 		//Copy everything after DependsOnCoreCoder from the original ASC
-		var startPos = bitReader.Position;
+		int startPos = bitReader.Position;
 		bitReader.CopyTo(writer);
 		bitReader.Position = startPos;
 		return writer.ToByteArray();

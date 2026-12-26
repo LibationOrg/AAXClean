@@ -1,5 +1,4 @@
-﻿using System;
-using System.Runtime.Intrinsics;
+﻿using System.Runtime.Intrinsics;
 
 namespace Mpeg4Lib.Util;
 
@@ -33,7 +32,7 @@ internal static class HelperExtensions
 	private static unsafe bool AllLessThanOrEqual_256<T>(Span<T> ints, T value, out int checkedcount) where T : unmanaged, IComparable<T>
 	{
 		int vecSize = 256 / 8 / sizeof(T);
-		var numVectors = ints.Length / vecSize;
+		int numVectors = ints.Length / vecSize;
 
 		Vector256<T> comparand = Vector256.Create(value);
 
@@ -41,7 +40,7 @@ internal static class HelperExtensions
 		{
 			for (int i = 0; i < numVectors; i++)
 			{
-				Vector256<T> intVector = Vector256.Load(pInts + vecSize * i);
+				Vector256<T> intVector = Vector256.Load(pInts + (vecSize * i));
 				if (!Vector256.LessThanOrEqualAll(intVector, comparand))
 				{
 					checkedcount = vecSize * i;
@@ -56,7 +55,7 @@ internal static class HelperExtensions
 	private static unsafe bool AllLessThanOrEqual_512<T>(Span<T> ints, T value, out int checkedcount) where T : unmanaged, IComparable<T>
 	{
 		int vecSize = 512 / 8 / sizeof(T);
-		var numVectors = ints.Length / vecSize;
+		int numVectors = ints.Length / vecSize;
 
 		Vector512<T> comparand = Vector512.Create(value);
 
@@ -64,7 +63,7 @@ internal static class HelperExtensions
 		{
 			for (int i = 0; i < numVectors; i++)
 			{
-				Vector512<T> intVector = Vector512.Load(pInts + vecSize * i);
+				Vector512<T> intVector = Vector512.Load(pInts + (vecSize * i));
 				if (!Vector512.LessThanOrEqualAll(intVector, comparand))
 				{
 					checkedcount = vecSize * i;
